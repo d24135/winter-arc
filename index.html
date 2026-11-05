@@ -103,15 +103,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const R=n=>'₹'+Math.round(n).toLocaleString('en-IN'),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const fm=m=>m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;
 const short=m=>m>=60?(m/60).toFixed(m%60?1:0)+'h':m+'m';
-const DEF={start:td(),days:90,goal:240,budget:0,
+const DEF={start:td(),days:90,goal:30,minStudy:30,next:{subj:'',task:''},skip:{},budget:0,
  habits:['Wake up before 6:30 AM','Workout / walk 20 min','Hit study goal','Read 10 pages','No junk food','No reels till study is done','Log every expense','Sleep by 11 PM'].map((n,i)=>({id:'h'+i,n})),
  hlog:{},sessions:[],timer:{run:false,t0:0,acc:0,subj:'',topic:'',pomo:false},
  acc:[{id:'b1',name:'Bank 1',type:'bank',open:0},{id:'b2',name:'Bank 2',type:'bank',open:0},{id:'cc',name:'Credit Card',type:'card',open:0,limit:0}],
  tx:[],debts:[],fixed:[],inv:[]};
 let S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'));
-let P='arc',MT='over',TT='exp',HM=mo(),wl=null;
+let P='arc',MT='over',TT='exp',HM=mo(),wl=null,EDN=false;
 const Q=["You don't need motivation. You need to start.","Lazy mood? Do 10 minutes. Then decide.","Small daily wins beat rare heroic efforts.","Winter is for building. Spring is for showing.","Every rupee tracked is a rupee controlled.","Don't break the chain.","The you of 90 days later is watching.","Comfort is the enemy of the arc.","One more session. One less excuse.","Show up even when it's ugly.","Debt-free and disciplined. That's the arc.","Nobody is coming to save you. Open the book."];
 const RK=['Snowflake','Frost','Ice Cold','Blizzard','Glacier','Avalanche','Polar Beast','Arctic Legend'];
+const WHY=['Too tired','Phone / reels',"Didn't know where to start",'Subject felt hard or scary','Other'];
 /* theme colours used inside JS */
 const C0='#eef1f7',CSEL='#4f46e5',CFULL='#4ade80',CNONE='#fecdd3';
 const part=f=>`rgba(14,165,233,${(.18+.55*f).toFixed(2)})`;
@@ -164,8 +165,9 @@ const habitsOn=d=>S.habits.filter(h=>!h.from||h.from<=d);
 function hStat(d){const L=S.hlog[d]||[],hs=habitsOn(d);return{done:hs.filter(h=>L.includes(h.id)),miss:hs.filter(h=>!L.includes(h.id)),n:hs.length}}
 const doneIds=d=>hStat(d).done.map(h=>h.id);
 const minsOn=d=>sum(S.sessions.filter(s=>s.date===d),s=>s.mins);
+const minS=()=>S.minStudy||30;
 const dayScore=d=>{const s=hStat(d);return((s.n?s.done.length/s.n:0)+Math.min(1,minsOn(d)/(S.goal||1)))/2};
-const goodDay=d=>{const s=hStat(d);return(S.goal>0&&minsOn(d)>=S.goal/2)||(s.n>0&&s.done.length>=Math.ceil(s.n*.6))};
+const goodDay=d=>minsOn(d)>=minS();
 function streak(){let n=0,d=new Date();if(!goodDay(td()))d.setDate(d.getDate()-1);while(n<2000&&goodDay(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
 const xp=()=>sum(Object.values(S.hlog),a=>a.length)*20+sum(S.sessions,s=>s.mins);
 
@@ -199,6 +201,24 @@ function hmap(){const p=periodDays(HV,HO);return `<div class="card"><h3>📅 Hab
  <div class="row" style="gap:10px;margin-top:10px;font-size:11px;color:var(--mut);flex-wrap:wrap"><span><span class="dot" style="background:${CFULL}"></span>All done</span><span><span class="dot" style="background:${part(.6)}"></span>Partial</span><span><span class="dot" style="background:${CNONE}"></span>None</span><span><span class="dot" style="background:${C0};border:1px solid #d5dbe8"></span>Outside arc / future</span></div>
  ${hSum(p.days)}${hDetail()}</div>`}
 
+/* ---------- STUDY NUDGES ---------- */
+function studyBanner(){const m=minsOn(td()),mn=minS();if(m>=mn||S.timer.run)return '';
+ return `<div class="card" style="border-color:var(--warn);background:#fffbeb"><div class="row between"><span>📚 ${m?`${fm(m)} of ${fm(mn)} studied today`:'No study logged today'}</span><button style="padding:8px 12px;font-size:13px;flex-shrink:0" onclick="lazyStart()">Start now</button></div></div>`}
+function taskCard(){const n=S.next||{},subs=[...new Set(S.sessions.map(s=>s.subj))];
+ const startBtn=`<button style="width:100%" onclick="lazyStart()">${S.timer.run?'⏱ Back to timer':'▶ Just 10 minutes'}</button>`;
+ if(n.task&&!EDN)return `<div class="card"><div class="mut">YOUR NEXT TASK</div><div style="font-size:18px;font-weight:800;margin:6px 0 2px">${esc(n.task)}</div>${n.subj?`<div class="mut" style="margin-bottom:12px">${esc(n.subj)}</div>`:'<div style="margin-bottom:12px"></div>'}${startBtn}
+ <div class="row" style="margin-top:8px"><button class="g" style="flex:1;font-size:13px" onclick="doneNext()">✓ Done, plan next</button><button class="g" style="flex:1;font-size:13px" onclick="EDN=true;render()">✎ Edit</button></div></div>`;
+ return `<div class="card"><h3>What exactly will you study next?</h3><div class="mut" style="margin-bottom:10px">Be specific, like "Solve Q1-5 on page 42". Best set the night before.</div>
+ <input id="nxs" list="nsl" placeholder="Subject" value="${esc(n.subj||'')}"><datalist id="nsl">${subs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+ <input id="nxt" placeholder="Exact task" value="${esc(n.task||'')}"><button style="width:100%" onclick="saveNext()">Save task</button></div>`}
+function saveNext(){const task=v('nxt');if(!task)return alert('Write the exact task');S.next={subj:v('nxs'),task};EDN=false;save();toast('Task saved');render()}
+function doneNext(){S.next={subj:S.next.subj,task:''};EDN=false;save();toast('Nice. Plan the next one 💪');render()}
+function whyCard(){const y=prevDay(td());if(!inArc(y)||minsOn(y)>=minS()||S.skip[y])return '';
+ return `<div class="card"><h3>What got in the way yesterday?</h3><div class="mut" style="margin-bottom:10px">You studied ${fm(minsOn(y))} on ${shortDate(y)}. No guilt, just data.</div>${WHY.map((w,i)=>`<button class="g" style="width:100%;margin-bottom:6px;font-size:14px" onclick="setWhy('${y}',${i})">${esc(w)}</button>`).join('')}</div>`}
+function setWhy(d,i){S.skip[d]=WHY[i];save();toast('Noted');render()}
+function whySum(){const c={};for(let i=1;i<=14;i++){const w=S.skip[shiftDay(td(),-i)];if(w)c[w]=(c[w]||0)+1}const L=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(!L.length)return '';
+ return `<div class="card"><h3>🧠 Why you missed study (last 14 days)</h3>${L.map(([w,n])=>`<div class="li"><span>${esc(w)}</span><b>${n} day${n>1?'s':''}</b></div>`).join('')}</div>`}
+
 /* ---------- ARC PAGE ---------- */
 function head(){const day=Math.floor((new Date(td())-new Date(S.start))/864e5)+1;
  $('dayc').textContent=day<1?`Arc starts on ${shortDate(S.start)}`:day>S.days?`Arc complete! ${S.days} days done 🏆`:`Day ${day} of ${S.days} · ${S.days-day} days left`;
@@ -206,11 +226,12 @@ function head(){const day=Math.floor((new Date(td())-new Date(S.start))/864e5)+1
  $('quote').textContent='“'+Q[Math.max(day,0)%Q.length]+'”'}
 function msg(s){return s>=100?'Perfect day. This is who you are now ❄':s>=70?'Strong day. Finish it off.':s>=40?"Halfway there. Don't stop now.":s>0?'Started. Keep stacking small wins.':'Cold start. Pick ONE habit and do it right now.'}
 function pArc(){const d=td(),done=doneIds(d),hs=habitsOn(d),sc=Math.round(dayScore(d)*100),x=xp(),l=Math.floor(x/500)+1;
- return `<div class="card"><div class="row between"><div><div class="mut">TODAY'S SCORE</div><div class="stat">${sc}%</div></div><div style="text-align:right"><div class="mut">STREAK</div><div class="stat">🔥 ${streak()}</div></div></div>
+ return `${studyBanner()}${taskCard()}${whyCard()}
+ <div class="card"><div class="row between"><div><div class="mut">TODAY'S SCORE</div><div class="stat">${sc}%</div></div><div style="text-align:right"><div class="mut">STUDY STREAK</div><div class="stat">🔥 ${streak()}</div></div></div>
  <div class="bar" style="margin-top:10px"><i style="width:${sc}%"></i></div><div class="mut" style="margin-top:8px">${msg(sc)}</div>
+ <div class="mut" style="margin-top:4px">Streak needs ${fm(minS())}+ of study each day</div>
  <div class="mut" style="margin-top:4px">XP ${x} · ${500-x%500} XP to Level ${l+1}</div></div>
  ${S.tx.some(t=>t.date===d)?'':`<div class="card" style="border-color:var(--warn);background:#fffbeb"><div class="row between"><span>💸 No expense logged today</span><button style="padding:8px 12px;font-size:13px" onclick="MT='add';go('money')">Log now</button></div></div>`}
- <div class="card"><h3>Feeling lazy?</h3><div class="mut" style="margin-bottom:10px">Don't think. Just start a 10-minute session. Starting is the hardest part.</div><button style="width:100%" onclick="lazyStart()">▶ Just 10 minutes</button></div>
  <div class="card"><h3>Today's non-negotiables (${done.length}/${hs.length})</h3>
  ${hs.map(h=>`<div class="habit ${done.includes(h.id)?'done':''}" onclick="togH('${h.id}')"><div class="chk">${done.includes(h.id)?'✓':''}</div><div style="flex:1">${esc(h.n)}</div><button class="x" onclick="event.stopPropagation();delH('${h.id}')">✕</button></div>`).join('')}
  <div class="row" style="margin-top:8px"><input id="nh" placeholder="Add a habit" style="margin:0"><button onclick="addH()">+</button></div></div>
@@ -218,7 +239,7 @@ function pArc(){const d=td(),done=doneIds(d),hs=habitsOn(d),sc=Math.round(daySco
 function togH(id){const d=td(),a=S.hlog[d]||(S.hlog[d]=[]),i=a.indexOf(id);if(i<0){a.push(id);navigator.vibrate?.(30);const s=hStat(d);if(s.done.length===s.n)toast('All done today! Legend 🏆');else toast('+20 XP')}else a.splice(i,1);save();render()}
 function delH(id){if(confirm('Remove this habit? (It will disappear from past days too.)')){S.habits=S.habits.filter(h=>h.id!==id);save();render()}}
 function addH(){const n=v('nh');if(!n)return;S.habits.push({id:uid(),n,from:td()});save();render()}
-function lazyStart(){if(!S.timer.run){S.timer.pomo=false;S.timer.subj=S.timer.subj||'Quick start'}P='study';startT();scrollTo(0,0)}
+function lazyStart(){if(!S.timer.run&&!S.timer.acc){const n=S.next||{};S.timer.pomo=false;S.timer.subj=n.subj||S.timer.subj||'Quick start';S.timer.topic=n.task||''}P='study';if(S.timer.run)render();else startT();scrollTo(0,0)}
 
 /* ---------- STUDY TIMER ---------- */
 const el=()=>S.timer.acc+(S.timer.run?Date.now()-S.timer.t0:0);
@@ -296,6 +317,7 @@ function pStudy(){const d=td(),m=minsOn(d),subs=[...new Set(S.sessions.map(s=>s.
  <div class="mut" style="margin-top:8px;text-align:center">Timer keeps running even if you close the app.</div></div>
  <div class="card"><div class="row between"><b>Today</b><span>${fm(m)} / ${fm(S.goal)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,m/S.goal*100)}%;background:${m>=S.goal?'var(--ok)':'var(--ice)'}"></i></div>
  <div class="mut" style="margin-top:6px">${m>=S.goal?'Goal smashed! 🏆 Anything extra is bonus XP.':`${fm(S.goal-m)} to go. You've got this.`}</div></div>
+ ${whySum()}
  ${smap()}
  ${usage()}
  <div class="card"><h3>Forgot the timer? Add manually</h3><input id="ms" list="sl" placeholder="Subject"><input id="mt" list="tl" placeholder="Topic (optional)"><div class="grid2"><input id="mm" type="number" inputmode="numeric" placeholder="Minutes"><input id="md" type="date" value="${d}"></div><button class="g" style="width:100%" onclick="addMan()">Add session</button></div>
@@ -464,11 +486,11 @@ function mAna(){buildSPM();return fMonths()+fmap()+fUsage()}
 /* ---------- MORE ---------- */
 function pMore(){return `<div class="card"><h3>☁ Cloud sync (phone ↔ laptop)</h3>${SY.url?`<div class="row between"><span>Connected to Google Drive</span><span class="mut">${syncState}</span></div><div class="mut" style="margin-top:6px">Changes upload automatically. Data is pulled every time you open the app.</div><div class="row" style="margin-top:10px"><button style="flex:1" onclick="pull()">🔄 Sync now</button><button class="g" style="flex:1" onclick="disc()">Disconnect</button></div>`
  :`<div class="mut" style="margin-bottom:10px">Paste your Google Apps Script Web app URL and your PIN.</div><input id="surl" placeholder="https://script.google.com/macros/s/.../exec"><input id="spin" type="password" placeholder="PIN"><button style="width:100%" onclick="connect()">Connect</button>`}</div>
- <div class="card"><h3>Winter Arc settings</h3><div class="mut">Start date</div><input id="sd" type="date" value="${S.start}"><div class="mut">Arc length (days)</div><input id="sdy" type="number" value="${S.days}"><div class="mut" style="margin-bottom:8px">Arc runs ${shortDate(S.start)} → ${shortDate(arcEnd())}</div><div class="mut">Daily study goal (minutes)</div><input id="sg" type="number" value="${S.goal}"><button style="width:100%" onclick="saveSet()">Save</button></div>
+ <div class="card"><h3>Winter Arc settings</h3><div class="mut">Start date</div><input id="sd" type="date" value="${S.start}"><div class="mut">Arc length (days)</div><input id="sdy" type="number" value="${S.days}"><div class="mut" style="margin-bottom:8px">Arc runs ${shortDate(S.start)} → ${shortDate(arcEnd())}</div><div class="mut">Daily study goal (minutes)</div><input id="sg" type="number" value="${S.goal}"><div class="mut">Minimum study to keep your streak (minutes)</div><input id="smin" type="number" value="${minS()}"><button style="width:100%" onclick="saveSet()">Save</button></div>
  <div class="card"><h3>Backup file</h3><div class="mut" style="margin-bottom:10px">Extra safety: download a backup now and then and keep it in Google Drive.</div>
  <div class="row"><button style="flex:1" onclick="exportD()">⬇ Export</button><label style="flex:1"><span class="btnlike">⬆ Import</span><input type="file" accept=".json" hidden onchange="importD(this.files[0])"></label></div></div>
  <div class="card"><h3>Danger zone</h3><button class="r" style="width:100%" onclick="if(confirm('Delete ALL data on this device?')&&confirm('Really? If sync is on, cloud data will download again on reopen.')){localStorage.removeItem(K);location.reload()}">Reset this device</button></div>`}
-function saveSet(){S.start=$('sd').value||td();S.days=+v('sdy')||90;S.goal=+v('sg')||240;save();toast('Saved');render()}
+function saveSet(){S.start=$('sd').value||td();S.days=+v('sdy')||90;S.goal=+v('sg')||30;S.minStudy=+v('smin')||30;save();toast('Saved');render()}
 function exportD(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`winter-arc-backup-${td()}.json`;a.click()}
 function importD(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(structuredClone(DEF),JSON.parse(r.result));save();render();alert('Restored!')}catch(e){alert('Invalid backup file')}};r.readAsText(f)}
 
