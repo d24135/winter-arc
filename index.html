@@ -49,7 +49,7 @@ button.r{background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff;box-shado
 
 /* bottom nav */
 nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:4px;background:rgba(255,255,255,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(30,40,90,.14);z-index:5}
-nav button{flex:1;background:none;color:var(--mut);border-radius:16px;padding:8px 0;font-size:11px;font-weight:700;box-shadow:none}
+nav button{flex:1;background:none;color:var(--mut);border-radius:16px;padding:8px 0;font-size:10px;font-weight:700;box-shadow:none}
 nav button.on{background:var(--grad);color:#fff;box-shadow:var(--glow)}
 nav b{display:block;font-size:20px;margin-bottom:1px}
 
@@ -74,7 +74,7 @@ nav b{display:block;font-size:20px;margin-bottom:1px}
 .stat{font-size:25px;font-weight:900}
 .mut{color:var(--mut);font-size:12px;letter-spacing:.2px}.pos{color:var(--ok)}.neg{color:var(--bad)}
 
-#toast{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);background:#1d2340;color:#fff;padding:11px 20px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap}
+#toast{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);background:#1d2340;color:#fff;padding:11px 20px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap}
 
 /* charts */
 .chart{position:relative;height:160px;display:flex;align-items:flex-end;gap:6px;margin:24px 0 0}
@@ -91,10 +91,18 @@ nav b{display:block;font-size:20px;margin-bottom:1px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
 .ycell{aspect-ratio:1;border-radius:2px;display:block}
 .outbox{margin-top:12px;padding:16px;border-radius:14px;background:#f7f9fd;border:1px dashed #cfd6e6;text-align:center;color:var(--mut);font-size:13px}
+
+/* active learning */
+#rc{position:fixed;inset:0;background:rgba(29,35,64,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.rcbox{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px 28px;animation:pop .3s ease}
+.rcbox h3{font-size:18px;font-weight:900;margin-bottom:8px}
+textarea{width:100%;background:#f7f9fd;border:1px solid #dfe5f0;color:var(--txt);padding:12px 13px;border-radius:12px;font-size:15px;margin-bottom:9px;outline:none;resize:vertical}
+textarea:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15);background:#fff}
+.rcq{background:#f7f9fd;border-left:3px solid #6366f1;border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;margin-top:6px}
 </style></head><body>
 <header><div class="row between"><h1>❄ WINTER ARC</h1><div class="sub row" style="gap:6px"><span id="lvl"></span><span id="syn"></span></div></div><div id="dayc"></div><div id="quote" class="quote"></div></header>
 <main id="app"></main><div id="toast"></div>
-<nav><button data-p="arc" onclick="go('arc')"><b>❄</b>Arc</button><button data-p="study" onclick="go('study')"><b id="nst">⏱</b>Study</button><button data-p="money" onclick="go('money')"><b>₹</b>Money</button><button data-p="more" onclick="go('more')"><b>⚙</b>More</button></nav>
+<nav><button data-p="arc" onclick="go('arc')"><b>❄</b>Arc</button><button data-p="study" onclick="go('study')"><b id="nst">⏱</b>Study</button><button data-p="learn" onclick="go('learn')"><b>🧠</b>Learn</button><button data-p="money" onclick="go('money')"><b>₹</b>Money</button><button data-p="more" onclick="go('more')"><b>⚙</b>More</button></nav>
 <script>
 const K='winterArc_v1',SK='winterArc_sync',$=id=>document.getElementById(id),v=id=>$(id).value.trim();
 const ds=x=>x.toLocaleDateString('en-CA'),td=()=>ds(new Date()),mo=()=>td().slice(0,7);
@@ -105,9 +113,9 @@ const fm=m=>m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;
 const short=m=>m>=60?(m/60).toFixed(m%60?1:0)+'h':m+'m';
 const DEF={start:td(),days:90,goal:30,minStudy:30,next:{subj:'',task:''},skip:{},budget:0,
  habits:['Wake up before 6:30 AM','Workout / walk 20 min','Hit study goal','Read 10 pages','No junk food','No reels till study is done','Log every expense','Sleep by 11 PM'].map((n,i)=>({id:'h'+i,n})),
- hlog:{},sessions:[],timer:{run:false,t0:0,acc:0,subj:'',topic:'',pomo:false},
+ hlog:{},sessions:[],timer:{run:false,t0:0,acc:0,subj:'',topic:'',q:'',pomo:false},
  acc:[{id:'b1',name:'Bank 1',type:'bank',open:0},{id:'b2',name:'Bank 2',type:'bank',open:0},{id:'cc',name:'Credit Card',type:'card',open:0,limit:0}],
- tx:[],debts:[],fixed:[],inv:[]};
+ tx:[],debts:[],fixed:[],inv:[],L:{qs:[],cards:[],plans:{},taught:[],pend:null}};
 let S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'));
 let P='arc',MT='over',TT='exp',HM=mo(),wl=null,EDN=false;
 const Q=["You don't need motivation. You need to start.","Lazy mood? Do 10 minutes. Then decide.","Small daily wins beat rare heroic efforts.","Winter is for building. Spring is for showing.","Every rupee tracked is a rupee controlled.","Don't break the chain.","The you of 90 days later is watching.","Comfort is the enemy of the arc.","One more session. One less excuse.","Show up even when it's ugly.","Debt-free and disciplined. That's the arc.","Nobody is coming to save you. Open the book."];
@@ -169,7 +177,7 @@ const minS=()=>S.minStudy||30;
 const dayScore=d=>{const s=hStat(d);return((s.n?s.done.length/s.n:0)+Math.min(1,minsOn(d)/(S.goal||1)))/2};
 const goodDay=d=>minsOn(d)>=minS();
 function streak(){let n=0,d=new Date();if(!goodDay(td()))d.setDate(d.getDate()-1);while(n<2000&&goodDay(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
-const xp=()=>sum(Object.values(S.hlog),a=>a.length)*20+sum(S.sessions,s=>s.mins);
+const xp=()=>sum(Object.values(S.hlog),a=>a.length)*20+sum(S.sessions,s=>s.mins)+lxp();
 
 /* ---------- HABIT HEATMAP ---------- */
 let HV='week',HO=0,HD=td();
@@ -226,7 +234,7 @@ function head(){const day=Math.floor((new Date(td())-new Date(S.start))/864e5)+1
  $('quote').textContent='“'+Q[Math.max(day,0)%Q.length]+'”'}
 function msg(s){return s>=100?'Perfect day. This is who you are now ❄':s>=70?'Strong day. Finish it off.':s>=40?"Halfway there. Don't stop now.":s>0?'Started. Keep stacking small wins.':'Cold start. Pick ONE habit and do it right now.'}
 function pArc(){const d=td(),done=doneIds(d),hs=habitsOn(d),sc=Math.round(dayScore(d)*100),x=xp(),l=Math.floor(x/500)+1;
- return `${studyBanner()}${taskCard()}${whyCard()}
+ return `${learnNudge()}${studyBanner()}${taskCard()}${whyCard()}
  <div class="card"><div class="row between"><div><div class="mut">TODAY'S SCORE</div><div class="stat">${sc}%</div></div><div style="text-align:right"><div class="mut">STUDY STREAK</div><div class="stat">🔥 ${streak()}</div></div></div>
  <div class="bar" style="margin-top:10px"><i style="width:${sc}%"></i></div><div class="mut" style="margin-top:8px">${msg(sc)}</div>
  <div class="mut" style="margin-top:4px">Streak needs ${fm(minS())}+ of study each day</div>
@@ -248,10 +256,11 @@ async function lock(){try{wl=await navigator.wakeLock?.request('screen')}catch(e
 function startT(){if(S.timer.run)return;S.timer.subj=$('subj')?.value.trim()||S.timer.subj||'General';S.timer.topic=$('topic')?.value.trim()??S.timer.topic??'';S.timer.run=true;S.timer.t0=Date.now();save();lock();render()}
 function pauseT(){if(!S.timer.run)return;S.timer.acc=el();S.timer.run=false;save();wl?.release?.();render()}
 function stopT(auto){let mins=Math.round(el()/60000);if(S.timer.pomo)mins=Math.min(mins,25);
- const subj=$('subj')?.value.trim()||S.timer.subj||'General',topic=($('topic')?.value.trim()??S.timer.topic??'')||'';
+ const subj=$('subj')?.value.trim()||S.timer.subj||'General',topic=($('topic')?.value.trim()??S.timer.topic??'')||'',q=(S.timer.q||'').trim();
  S.timer={...S.timer,run:false,t0:0,acc:0,subj,topic};wl?.release?.();wl=null;
- if(mins>=1){S.sessions.push({id:uid(),subj,topic,mins,date:td(),at:new Date().toTimeString().slice(0,5)});GD=td();SD=td();toast(`Saved ${fm(mins)} · +${mins} XP 💪`)}else if(!auto)alert('Less than 1 minute. Not saved.');
- save();render()}
+ let sid=null;
+ if(mins>=1){sid=uid();S.sessions.push({id:sid,subj,topic,q:q||topic||subj,mins,date:td(),at:new Date().toTimeString().slice(0,5)});S.timer.q='';GD=td();SD=td();toast(`Saved ${fm(mins)} · +${mins} XP 💪`)}else if(!auto)alert('Less than 1 minute. Not saved.');
+ save();render();if(sid)openRecall(sid)}
 function setPomo(b){if(S.timer.run||S.timer.acc)return toast('Stop the timer first');S.timer.pomo=b;save();render()}
 function beep(){try{navigator.vibrate?.([400,150,400,150,400]);const c=new AudioContext(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();o.stop(c.currentTime+.7)}catch(e){}}
 
@@ -298,7 +307,7 @@ function sDetail(){const d=SD,m=minsOn(d),fut=d>td(),out=!fut&&!m&&!inArc(d),lis
  ${out?outBox(d):''}
  ${sel.length?`<div class="bar" style="margin-top:10px;display:flex">${sel.map(([s,x])=>`<i style="width:${x/m*100}%;background:${col(s)}"></i>`).join('')}</div>`:''}
  ${sel.map(([s,x])=>{const tp=[...new Set(list.filter(z=>z.subj===s&&z.topic).map(z=>z.topic))];return `<div style="margin-top:12px"><div class="row between"><b><span class="dot" style="background:${col(s)}"></span>${esc(s)}</b><span>${fm(x)}</span></div>${tp.length?`<div style="margin:4px 0 0 16px;font-size:13px;color:#475569">📖 ${tp.map(esc).join('<br>📖 ')}</div>`:'<div class="mut" style="margin-left:16px">No topic noted</div>'}</div>`}).join('')}
- ${list.length?`<div class="mut" style="margin-top:14px">SESSIONS</div>${list.map(s=>`<div class="li"><div>${esc(s.subj)}${s.topic?` <span class="mut">· ${esc(s.topic)}</span>`:''}<div class="mut">${s.at?'ended '+s.at:'added manually'}</div></div><b>${fm(s.mins)}</b></div>`).join('')}`:(!fut&&!out?'<div class="mut" style="margin-top:10px">Nothing studied this day.</div>':'')}
+ ${list.length?`<div class="mut" style="margin-top:14px">SESSIONS</div>${list.map(s=>`<div class="li"><div>${esc(s.subj)}${s.topic?` <span class="mut">· ${esc(s.topic)}</span>`:''}<div class="mut">${s.at?'ended '+s.at:'added manually'}${s.active?' · 🧠 recalled':''}</div></div><b>${fm(s.mins)}</b></div>`).join('')}`:(!fut&&!out?'<div class="mut" style="margin-top:10px">Nothing studied this day.</div>':'')}
  ${!fut&&!out&&(m||minsOn(prevDay(d)))?`<div class="mut" style="margin-top:8px">${diff>0?`▲ ${fm(diff)} more than the day before 🔥`:diff<0?`▼ ${fm(-diff)} less than the day before`:'Same as the day before'}</div>`:''}
  </div>`}
 function smap(){const p=periodDays(SV,SO);return `<div class="card"><h3>🔥 Study heatmap</h3>${viewBtns(SV,'sView')}
@@ -308,8 +317,11 @@ function smap(){const p=periodDays(SV,SO);return `<div class="card"><h3>🔥 Stu
  ${sSum(p.days)}${sDetail()}</div>`}
 
 /* ---------- STUDY PAGE ---------- */
-function pStudy(){const d=td(),m=minsOn(d),subs=[...new Set(S.sessions.map(s=>s.subj))],tops=[...new Set(S.sessions.map(s=>s.topic).filter(Boolean))].slice(-30);
- return `<div class="card"><div class="row"><button class="${S.timer.pomo?'g':''}" style="flex:1" onclick="setPomo(false)">Free timer</button><button class="${S.timer.pomo?'':'g'}" style="flex:1" onclick="setPomo(true)">🍅 Pomodoro 25</button></div>
+function pStudy(){const d=td(),m=minsOn(d),subs=[...new Set(S.sessions.map(s=>s.subj))],tops=[...new Set(S.sessions.map(s=>s.topic).filter(Boolean))].slice(-30),openQ=LL().qs.filter(q=>!q.done);
+ return `<div class="card"><h3>🎯 This session's question</h3><div class="mut" style="margin-bottom:8px">Not "read chapter 4". What do you want to be able to answer by the end?</div>
+ <input id="lq" list="lql" placeholder="e.g. Why does a ball thrown up slow down?" value="${esc(S.timer.q||'')}" oninput="S.timer.q=this.value;save()"><datalist id="lql">${openQ.map(q=>`<option value="${esc(q.q)}">`).join('')}</datalist>
+ <div class="mut">When you stop, you'll close the book and rebuild it from memory.</div></div>
+ <div class="card"><div class="row"><button class="${S.timer.pomo?'g':''}" style="flex:1" onclick="setPomo(false)">Free timer</button><button class="${S.timer.pomo?'':'g'}" style="flex:1" onclick="setPomo(true)">🍅 Pomodoro 25</button></div>
  <div class="big" id="tm">00:00:00</div>
  <input id="subj" list="sl" placeholder="Subject (e.g. Physics)" value="${esc(S.timer.subj)}" oninput="S.timer.subj=this.value;save()"><datalist id="sl">${subs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
  <input id="topic" list="tl" placeholder="Topic / chapter (e.g. Rotational motion)" value="${esc(S.timer.topic||'')}" oninput="S.timer.topic=this.value;save()"><datalist id="tl">${tops.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
@@ -321,9 +333,121 @@ function pStudy(){const d=td(),m=minsOn(d),subs=[...new Set(S.sessions.map(s=>s.
  ${smap()}
  ${usage()}
  <div class="card"><h3>Forgot the timer? Add manually</h3><input id="ms" list="sl" placeholder="Subject"><input id="mt" list="tl" placeholder="Topic (optional)"><div class="grid2"><input id="mm" type="number" inputmode="numeric" placeholder="Minutes"><input id="md" type="date" value="${d}"></div><button class="g" style="width:100%" onclick="addMan()">Add session</button></div>
- <div class="card"><h3>Recent sessions</h3>${S.sessions.slice(-15).reverse().map(s=>`<div class="li"><div><span class="dot" style="background:${col(s.subj)}"></span>${esc(s.subj)}${s.topic?` <span class="mut">· ${esc(s.topic)}</span>`:''}<div class="mut">${s.date}${s.at?' · '+s.at:''}</div></div><div class="row"><b>${fm(s.mins)}</b><button class="x" onclick="delS('${s.id}')">✕</button></div></div>`).join('')||'<div class="mut">Start your first session above 👆</div>'}</div>`}
-function addMan(){const mins=+$('mm').value;if(!(mins>0))return alert('Enter minutes');const date=$('md').value||td();S.sessions.push({id:uid(),subj:v('ms')||'General',topic:v('mt'),mins:Math.round(mins),date});SD=date;save();toast('Added');render()}
+ <div class="card"><h3>Recent sessions</h3>${S.sessions.slice(-15).reverse().map(s=>`<div class="li"><div><span class="dot" style="background:${col(s.subj)}"></span>${esc(s.subj)}${s.topic?` <span class="mut">· ${esc(s.topic)}</span>`:''}<div class="mut">${s.date}${s.at?' · '+s.at:''}${s.active?' · 🧠':''}</div></div><div class="row"><b>${fm(s.mins)}</b><button class="x" onclick="delS('${s.id}')">✕</button></div></div>`).join('')||'<div class="mut">Start your first session above 👆</div>'}</div>`}
+function addMan(){const mins=+$('mm').value;if(!(mins>0))return alert('Enter minutes');const date=$('md').value||td(),subj=v('ms')||'General',topic=v('mt'),id=uid();S.sessions.push({id,subj,topic,q:topic||subj,mins:Math.round(mins),date});SD=date;save();toast('Added');render();
+ if(confirm('Rebuild it from memory now? (turns it into a memory card · +30 XP)'))openRecall(id)}
 function delS(id){if(confirm('Delete session?')){S.sessions=S.sessions.filter(s=>s.id!==id);save();render()}}
+
+/* ---------- ACTIVE LEARNING ---------- */
+function LL(){const L=S.L||(S.L={});L.qs=L.qs||[];L.cards=L.cards||[];L.plans=L.plans||{};L.taught=L.taught||[];return L}
+function lxp(){const L=LL();return L.cards.length*30+sum(L.cards,c=>(c.hist||[]).length*10)+L.taught.length*40+Object.keys(L.plans).filter(d=>minsOn(d)>=10).length*20+L.qs.filter(q=>q.done).length*25}
+const IV=[1,3,7,14,30,60];
+const wc=s=>(s||'').trim().split(/\s+/).filter(Boolean).length;
+const dueCards=()=>LL().cards.filter(c=>c.due<=td());
+const t12=t=>{const[h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const planTxt=p=>`If it's <b>${t12(p.time)}</b> and I'm at <b>${esc(p.place)}</b>, then I'll <b>${esc(p.task)}</b>${p.subj?` <span class="mut">(${esc(p.subj)})</span>`:''}`;
+function goStudy(subj,topic,q){if(!S.timer.run&&!S.timer.acc){S.timer.pomo=false;S.timer.subj=subj||S.timer.subj||'Quick start';S.timer.topic=topic||'';S.timer.q=q||''}P='study';if(S.timer.run)render();else startT();scrollTo(0,0)}
+
+/* move 2: rebuild from memory */
+function openRecall(sid){LL().pend={sid,step:1,txt:'',gaps:'',conf:3};save();drawRC()}
+function drawRC(){const p=LL().pend;let o=$('rc');if(!p){if(o)o.remove();return}
+ if(!o){o=document.createElement('div');o.id='rc';document.body.appendChild(o)}
+ const k=p.sid+'-'+p.step;if(o.dataset.k===k)return;o.dataset.k=k;
+ const s=S.sessions.find(x=>x.id===p.sid);if(!s){LL().pend=null;save();o.remove();return}
+ const hd=`<div class="mut">${esc(s.subj)}${s.topic?' · '+esc(s.topic):''} · ${fm(s.mins)}</div><div style="font-weight:800;margin:6px 0 12px">🎯 ${esc(s.q||s.subj)}</div>`;
+ o.innerHTML=`<div class="rcbox">${p.step===1?`
+ <h3>📕 Close the book. Rebuild from memory.</h3>${hd}
+ <div class="mut" style="margin-bottom:8px">Write everything you remember in your own words. Messy is fine. Struggling to remember is exactly what makes it stick.</div>
+ <textarea id="rct" rows="8" placeholder="What I learned..." oninput="LL().pend.txt=this.value;$('rcw').textContent=wc(this.value)+' words (aim for 20+)'">${esc(p.txt)}</textarea>
+ <div class="mut" id="rcw">${wc(p.txt)} words (aim for 20+)</div>
+ <button style="width:100%;margin-top:10px" onclick="rcNext()">Done. Now check the source →</button>
+ <button class="g" style="width:100%;margin-top:8px;font-size:13px" onclick="rcSkip()">Skip (session counts as passive)</button>`
+ :`<h3>📖 Open the book. Compare.</h3>${hd}
+ <div class="mut">What you wrote:</div><div class="rcq">${esc(p.txt)}</div>
+ <div class="mut" style="margin-top:10px">What did you miss or get wrong? This is your feedback.</div>
+ <textarea rows="4" placeholder="I forgot... I mixed up..." oninput="LL().pend.gaps=this.value">${esc(p.gaps)}</textarea>
+ <div class="mut">How well did you know it?</div>
+ <div class="row" style="gap:6px;margin:6px 0 12px">${[1,2,3,4,5].map(n=>`<button class="${p.conf===n?'':'g'}" style="flex:1;padding:10px 0" onclick="rcConf(${n})">${n}</button>`).join('')}</div>
+ <button style="width:100%" onclick="rcSave()">Save as memory card · +30 XP</button>`}</div>`}
+function rcConf(n){LL().pend.conf=n;$('rc').dataset.k='';drawRC()}
+function rcNext(){const p=LL().pend,n=wc(p.txt);if(n<20&&!confirm(`Only ${n} words. Try for 20, even rough ones. The struggle is the workout.\n\nOK = continue anyway · Cancel = keep writing`))return;p.step=2;save();drawRC()}
+function rcSkip(){const L=LL(),s=S.sessions.find(x=>x.id===L.pend.sid);if(!confirm('Skip recall? This session will count as passive.'))return;if(s)s.active=false;L.pend=null;save();render()}
+function rcSave(){const L=LL(),p=L.pend,s=S.sessions.find(x=>x.id===p.sid);
+ if(s){s.active=true;L.cards.push({id:uid(),sid:s.id,subj:s.subj,topic:s.topic||'',q:s.q||s.topic||s.subj,recall:p.txt.trim(),gaps:(p.gaps||'').trim(),conf:p.conf,made:td(),due:shiftDay(td(),1),step:0,hist:[]})}
+ L.pend=null;save();toast('Card saved · quiz yourself tomorrow 🧠');render()}
+
+/* move 3: feedback through spaced self-testing */
+let RV={id:null,shown:false,ans:''};
+function reviewCard(){const D=dueCards(),L=LL();
+ if(!D.length)return `<div class="card"><h3>🧠 Review</h3><div class="${L.cards.length?'pos':'mut'}">${L.cards.length?'Nothing due. Next review: '+shortDate(L.cards.map(c=>c.due).sort()[0]):'Finish a study session and rebuild it from memory to make your first card.'}</div></div>`;
+ let c=D.find(x=>x.id===RV.id);if(!c){c=D[0];RV={id:c.id,shown:false,ans:''}}
+ return `<div class="card"><div class="row between"><h3 style="margin:0">🧠 Review (${D.length} due)</h3><span class="mut">${esc(c.subj)}</span></div>
+ <div style="font-size:17px;font-weight:800;margin:12px 0">${esc(c.q)}</div>
+ ${RV.shown?`<div class="mut">Your answer now:</div><div class="rcq">${esc(RV.ans)||'<i>(blank)</i>'}</div>
+ <div class="mut" style="margin-top:10px">What you wrote on ${shortDate(c.made)}:</div><div class="rcq">${esc(c.recall)}</div>
+ ${c.gaps?`<div class="mut" style="margin-top:10px">Gaps you found then:</div><div class="rcq" style="border-color:var(--bad)">${esc(c.gaps)}</div>`:''}
+ <div class="row" style="gap:6px;margin-top:12px"><button class="r" style="flex:1;font-size:13px;padding:10px 4px" onclick="grade(0)">Forgot</button><button class="g" style="flex:1;font-size:13px;padding:10px 4px" onclick="grade(1)">Shaky</button><button style="flex:1;font-size:13px;padding:10px 4px;background:var(--ok)" onclick="grade(2)">Got it</button></div>`
+ :`<textarea rows="4" placeholder="Answer from memory first. No peeking." oninput="RV.ans=this.value">${esc(RV.ans)}</textarea><button style="width:100%" onclick="RV.shown=true;render()">Reveal & check</button>`}</div>`}
+function grade(g){const c=LL().cards.find(x=>x.id===RV.id);if(!c)return;const st=c.step||0;
+ c.step=g===0?0:g===2?Math.min(st+1,IV.length-1):st;c.due=shiftDay(td(),IV[c.step]);(c.hist=c.hist||[]).push({d:td(),g});
+ RV={id:null,shown:false,ans:''};save();toast(`+10 XP · next review in ${IV[c.step]} day${IV[c.step]>1?'s':''}`);render()}
+
+/* move 5: if-then plans */
+let PLD=null;
+function planCard(){const L=LL(),t=td(),tm=shiftDay(t,1),now=new Date().toTimeString().slice(0,5),day=PLD||(L.plans[t]?'m':'t'),key=day==='t'?t:tm,ex=L.plans[key]||{};
+ const st=d=>{const p=L.plans[d];if(!p)return '';const k=minsOn(d)>=10,late=d===t&&now>=p.time;return `<div class="li"><div><div class="mut">${d===t?'TODAY':'TOMORROW'}</div><div style="font-size:14px">${planTxt(p)}</div></div><b class="${k?'pos':late?'neg':''}" style="white-space:nowrap">${k?'✓ Kept':late?'Due now':'⏳'}</b></div>`};
+ return `<div class="card"><h3>📌 If-then plan</h3><div class="mut" style="margin-bottom:10px">"I'll study tomorrow" fails. "If it's 7 PM and I'm at my desk, then I'll solve Q1-5 on page 42" works. Decide once, then just obey it.</div>
+ ${st(t)}${st(tm)}
+ <div class="row" style="gap:6px;margin:10px 0">${[['t','Today'],['m','Tomorrow']].map(([k,n])=>`<button class="${day===k?'':'g'}" style="flex:1;padding:8px;font-size:13px" onclick="PLD='${k}';render()">${n}</button>`).join('')}</div>
+ <div class="grid2"><input id="plt" type="time" value="${ex.time||'19:00'}"><input id="plp" list="pll" placeholder="Where?" value="${esc(ex.place||'')}"></div>
+ <datalist id="pll">${['my desk','the library','the kitchen table','college'].map(x=>`<option value="${x}">`).join('')}</datalist>
+ <input id="pls" list="sl2" placeholder="Subject" value="${esc(ex.subj||'')}"><input id="plk" placeholder="Then I will... (exact task)" value="${esc(ex.task||'')}">
+ <button style="width:100%" onclick="savePlan('${key}')">Lock it in 🔒</button></div>`}
+function savePlan(k){const task=v('plk');if(!task)return alert('Write the exact task');const p={time:$('plt').value||'19:00',place:v('plp')||'my desk',subj:v('pls'),task};
+ LL().plans[k]=p;if(k===td()||!S.next?.task)S.next={subj:p.subj,task};PLD=null;save();toast('Locked in 🔒');render()}
+function planGo(){const p=LL().plans[td()];goStudy(p.subj,p.task,p.task)}
+
+/* move 1: start with a question */
+function qCard(){const L=LL(),open=L.qs.filter(q=>!q.done),done=L.qs.filter(q=>q.done);
+ return `<div class="card"><h3>❓ Questions I want answered</h3><div class="mut" style="margin-bottom:10px">Learn from curiosity, not from a syllabus. Turn a topic into a question you can't answer yet.</div>
+ <input id="lqn" placeholder="e.g. Why does ice float on water?"><input id="lqs" list="sl2" placeholder="Subject (optional)"><button style="width:100%" onclick="addQ()">Add question</button>
+ ${open.map(q=>`<div class="li"><div style="flex:1">${esc(q.q)}${q.subj?`<div class="mut">${esc(q.subj)}</div>`:''}</div><div class="row" style="gap:4px"><button style="padding:7px 10px;font-size:12px" onclick="studyQ('${q.id}')">▶ Study</button><button class="g" style="padding:7px 10px;font-size:12px" onclick="answerQ('${q.id}')">✓</button><button class="x" onclick="delQ('${q.id}')">✕</button></div></div>`).join('')}
+ ${done.length?`<div class="mut" style="margin-top:10px">ANSWERED (${done.length})</div>${done.slice(-5).reverse().map(q=>`<div class="li"><div><s class="mut">${esc(q.q)}</s><div style="font-size:13px">${esc(q.ans||'')}</div></div></div>`).join('')}`:''}</div>`}
+function addQ(){const q=v('lqn');if(!q)return;LL().qs.push({id:uid(),q,subj:v('lqs'),made:td()});save();render()}
+function answerQ(id){const q=LL().qs.find(x=>x.id===id),a=prompt(`No looking anything up.\nAnswer in 1-2 lines:\n\n${q.q}`);if(!a||!a.trim())return;q.done=true;q.ans=a.trim();save();toast('+25 XP · gap closed ✓');render()}
+function delQ(id){if(confirm('Delete question?')){LL().qs=LL().qs.filter(x=>x.id!==id);save();render()}}
+function studyQ(id){const q=LL().qs.find(x=>x.id===id);goStudy(q.subj,q.q,q.q)}
+
+/* move 4: teach it */
+function teachCard(){const L=LL(),C=L.cards.slice().reverse().slice(0,20);if(!C.length)return '';
+ return `<div class="card"><h3>🎤 Teach it</h3><div class="mut" style="margin-bottom:8px">Explain one card to a 12-year-old. No jargon, no notes. Wherever you get stuck is what you don't understand yet.</div>
+ <select id="tcs">${C.map(c=>`<option value="${c.id}">${esc(c.q)}</option>`).join('')}</select>
+ <textarea id="tct" rows="5" placeholder="So basically..."></textarea>
+ <div class="row"><button style="flex:1" onclick="saveTeach(false)">Save · +40 XP</button><button class="g" style="flex:1" onclick="saveTeach(true)">Save & share 📤</button></div>
+ <div class="mut" style="margin-top:8px">Sharing = real feedback. Send it to a friend or study group and ask what's wrong or unclear.</div>
+ ${L.taught.slice(-3).reverse().map(t=>`<div class="li"><div><div class="mut">${shortDate(t.d)} · ${esc(t.q)}</div><div style="font-size:13px">${esc(t.txt.slice(0,120))}${t.txt.length>120?'…':''}</div></div></div>`).join('')}</div>`}
+function saveTeach(share){const txt=$('tct').value.trim(),c=LL().cards.find(x=>x.id===$('tcs').value);if(!c)return;
+ if(wc(txt)<15)return alert('Write at least 15 words. Explaining is where the learning happens.');
+ LL().taught.push({id:uid(),cid:c.id,q:c.q,txt,d:td()});save();toast('+40 XP · Teacher mode 🎤');
+ if(share){const m=`📚 I'm trying to explain: ${c.q}\n\n${txt}\n\nAnything wrong or unclear? Be honest 🙏`;if(navigator.share)navigator.share({text:m}).catch(()=>{});else open('https://wa.me/?text='+encodeURIComponent(m))}
+ render()}
+
+/* stats, cards, page */
+function lStats(){const W=weekOf(0),ss=S.sessions.filter(s=>W.includes(s.date)),act=sum(ss.filter(s=>s.active),s=>s.mins),tot=sum(ss,s=>s.mins),L=LL();
+ return `<div class="card"><div class="mut">THIS WEEK</div><div class="row between" style="margin-top:6px"><div><div class="stat">${tot?Math.round(act/tot*100):0}%</div><div class="mut">active study</div></div><div style="text-align:right"><div class="stat">${L.cards.length}</div><div class="mut">memory cards</div></div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:${tot?act/tot*100:0}%;background:var(--ok)"></i></div>
+ <div class="mut" style="margin-top:6px">${fm(act)} active · ${fm(tot-act)} passive. Active = you rebuilt it from memory after the session.</div>
+ <div class="mut" style="margin-top:4px">Learning XP ${lxp()} · ${L.taught.length} explained · ${L.qs.filter(q=>q.done).length} questions answered</div></div>`}
+function cardList(){const C=LL().cards;if(!C.length)return '';
+ return `<div class="card"><h3>🗂 Memory cards (${C.length})</h3>${C.slice().reverse().slice(0,15).map(c=>`<div class="li"><div><div>${esc(c.q)}</div><div class="mut">${esc(c.subj)} · next ${c.due<=td()?'<span class="neg">due now</span>':shortDate(c.due)}</div></div><button class="x" onclick="delCard('${c.id}')">✕</button></div>`).join('')}</div>`}
+function delCard(id){if(confirm('Delete this card?')){LL().cards=LL().cards.filter(c=>c.id!==id);save();render()}}
+function pLearn(){const subs=[...new Set(S.sessions.map(s=>s.subj))];
+ return `<datalist id="sl2">${subs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`+lStats()+reviewCard()+planCard()+qCard()+teachCard()+cardList()}
+function learnNudge(){const L=LL(),n=dueCards().length,p=L.plans[td()],now=new Date().toTimeString().slice(0,5),kept=minsOn(td())>=10;let h='';
+ if(p&&!kept)h+=`<div class="card" style="${now>=p.time?'border-color:var(--bad);background:#fff1f2':''}"><div class="mut">TODAY'S IF-THEN PLAN</div><div style="margin:6px 0 10px;font-size:15px">${planTxt(p)}</div>${now>=p.time?`<button style="width:100%" onclick="planGo()">⏰ It's time. Start now</button>`:`<div class="mut">You already decided. No thinking needed at ${t12(p.time)}.</div>`}</div>`;
+ else if(!p&&!kept)h+=`<div class="card"><div class="row between"><span>📌 No if-then plan for today</span><button style="padding:8px 12px;font-size:13px;flex-shrink:0" onclick="PLD='t';go('learn')">Make one</button></div></div>`;
+ if(n)h+=`<div class="card"><div class="row between"><span>🧠 ${n} memory card${n>1?'s':''} to review (~${n} min)</span><button style="padding:8px 12px;font-size:13px;flex-shrink:0" onclick="go('learn')">Review</button></div></div>`;
+ return h}
 
 /* ---------- MONEY ---------- */
 const CE=['Food','Groceries','Transport','Fuel','Shopping','Bills','Rent','Recharge','Education','Health','Entertainment','Gifts','Other'];
@@ -495,8 +619,8 @@ function exportD(){const a=document.createElement('a');a.href=URL.createObjectUR
 function importD(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(structuredClone(DEF),JSON.parse(r.result));save();render();alert('Restored!')}catch(e){alert('Invalid backup file')}};r.readAsText(f)}
 
 /* ---------- CORE ---------- */
-function render(){head();$('app').innerHTML={arc:pArc,study:pStudy,money:pMoney,more:pMore}[P]();
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===P));$('nst').textContent=S.timer.run?'🔴':'⏱';setSync(syncState)}
+function render(){head();$('app').innerHTML={arc:pArc,study:pStudy,learn:pLearn,money:pMoney,more:pMore}[P]();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===P));$('nst').textContent=S.timer.run?'🔴':'⏱';setSync(syncState);drawRC()}
 setInterval(()=>{const ms=el();if(S.timer.pomo&&S.timer.run&&ms>=25*60000){stopT(true);beep();setTimeout(()=>alert('🍅 Pomodoro done! Take a 5 minute break.'),100);return}
  const t=$('tm');if(t)t.textContent=hms(S.timer.pomo?Math.max(0,25*60000-ms):ms)},500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.timer.run)lock();render();pull()}});
