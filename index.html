@@ -62,6 +62,14 @@ nav button.on{background:var(--grad);color:#fff;box-shadow:var(--glow)}nav b{dis
 .rcbox h3{font-size:18px;font-weight:900;margin-bottom:6px}
 .rcq{background:#f7f9fd;border-left:3px solid #6366f1;border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;margin:6px 0}
 .gear{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(79,70,229,.12);border:1px solid #dcdffb;padding:7px 11px;font-size:16px}
+.chart{position:relative;height:160px;display:flex;align-items:flex-end;gap:6px;margin:24px 0 0}
+.chart .col{flex:1;height:100%;display:flex;justify-content:center;align-items:flex-end;cursor:pointer}
+.stack{width:70%;max-width:32px;min-height:3px;display:flex;flex-direction:column-reverse;border-radius:8px 8px 3px 3px;overflow:hidden;background:#e9edf6;transition:height .5s ease}
+.stack i{display:block;width:100%}.col.sel .stack{outline:2px solid #4f46e5;outline-offset:2px}
+.goal{position:absolute;left:0;right:0;border-top:1px dashed var(--warn);pointer-events:none}.goal span{position:absolute;right:0;top:-16px;font-size:10px;color:#d97706;font-weight:700}
+.labels{display:flex;gap:6px}.labels small{flex:1;text-align:center;font-size:11px;color:var(--mut);margin-top:7px;cursor:pointer}.labels small.on{color:#4f46e5;font-weight:800}
+.donut{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}.donut div{width:82px;height:82px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:900;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}.ycell{aspect-ratio:1;border-radius:2px;display:block}
 </style></head><body>
 <header><div><h1>PHD ARC</h1><div class="hsub" id="hsub"></div></div><div class="row" style="gap:6px"><span class="mut" id="syn"></span><button class="gear" onclick="go('set')">⚙</button></div></header>
 <main id="app"></main><div id="toast"></div>
@@ -437,8 +445,8 @@ const accOpts=(f=()=>true,sel)=>S.acc.filter(f).map(a=>`<option value="${a.id}" 
 function bal(a){let i=0,o=0;S.tx.forEach(t=>{if(t.type==='exp'&&t.acc===a.id)o+=t.amt;if(t.type==='inc'&&t.acc===a.id)i+=t.amt;if(t.type==='xfer'){if(t.acc===a.id)o+=t.amt;if(t.to===a.id)i+=t.amt}});return a.type==='card'?(+a.open||0)+o-i:(+a.open||0)+i-o}
 const debtLeft=d=>d.amt-sum(d.paid,p=>p.amt);
 const daysLeft=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1};
-function pMoney(){const T=[['over','Overview'],['add','+ Add'],['hist','History'],['debt','Borrowed'],['fix','Bills'],['acc','Accounts']];
- return `<div class="tabs">${T.map(([k,n])=>`<button class="${MT===k?'':'g'}" onclick="MT='${k}';render()">${n}</button>`).join('')}</div>`+{over:mOver,add:mAdd,hist:mHist,debt:mDebt,fix:mFix,acc:mAcc}[MT]()}
+function pMoney(){const T=[['over','Overview'],['add','+ Add'],['ana','📊 Graphs'],['hist','History'],['debt','Borrowed'],['fix','Bills'],['acc','Accounts']];
+ return `<div class="tabs">${T.map(([k,n])=>`<button class="${MT===k?'':'g'}" onclick="MT='${k}';render()">${n}</button>`).join('')}</div>`+{over:mOver,add:mAdd,ana:mAna,hist:mHist,debt:mDebt,fix:mFix,acc:mAcc}[MT]()}
 function mOver(){const B=S.acc.filter(a=>a.type==='bank'),C=S.acc.filter(a=>a.type==='card'),cash=sum(B,bal),due=sum(C,bal),debt=sum(S.debts,debtLeft);
  const E=S.tx.filter(t=>t.type==='exp'&&!NOSPEND.includes(t.cat)),tS=sum(E.filter(t=>t.date===td()),t=>t.amt),mE=E.filter(t=>t.date.startsWith(mo())),mS=sum(mE,t=>t.amt);
  const cat={};mE.forEach(t=>cat[t.cat]=(cat[t.cat]||0)+t.amt);const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]),unpaid=S.fixed.filter(f=>!(f.paid||{})[mo()]);
@@ -446,6 +454,8 @@ function mOver(){const B=S.acc.filter(a=>a.type==='bank'),C=S.acc.filter(a=>a.ty
  ${S.budget>0?`<div class="card"><div class="row between"><b>This month</b><span class="${mS>S.budget?'neg':''}">${R(mS)} / ${R(S.budget)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,mS/S.budget*100)}%;background:${mS>S.budget?'var(--bad)':mS>S.budget*.8?'var(--warn)':'var(--ok)'}"></i></div><div class="mut" style="margin-top:6px">${mS>S.budget?'Over budget. Freeze non-essentials.':`${R(S.budget-mS)} left · about ${R((S.budget-mS)/daysLeft())}/day`}</div></div>`
  :`<div class="card"><div class="row between"><div><div class="mut">THIS MONTH</div><div class="stat">${R(mS)}</div></div><button class="g sm" onclick="MT='acc';render()">Set budget</button></div></div>`}
  <div class="card"><div class="mut">IN HAND</div><div class="stat ${cash-due-debt<0?'neg':''}">${R(cash-due-debt)}</div><div class="mut">Banks ${R(cash)} − Card ${R(due)} − Owed ${R(debt)}</div></div>
+ <div class="card"><div class="row between" style="margin-bottom:4px"><h3 style="margin:0">Accounts</h3><button class="g sm" onclick="MT='acc';render()">Edit</button></div>${S.acc.map(a=>`<div class="li"><div>${a.type==='card'?'💳':'🏦'} ${esc(a.name)}${a.type==='card'&&a.limit?`<div class="mut">Limit ${R(a.limit)} · Available ${R(a.limit-bal(a))}</div>`:''}</div><b class="${a.type==='card'&&bal(a)>0?'neg':bal(a)<0?'neg':''}">${a.type==='card'?'Bill due '+R(bal(a)):R(bal(a))}</b></div>`).join('')}
+ ${C.some(a=>bal(a)>0)?`<button class="g full sm" style="margin-top:8px" onclick="TT='xfer';MT='add';render()">Pay card bill</button>`:''}</div>
  ${unpaid.length?`<div class="card warn"><h3>Bills unpaid this month</h3>${unpaid.map(f=>`<div class="li"><span>${esc(f.name)} <span class="mut">day ${f.day}</span></span><b>${R(f.amt)}</b></div>`).join('')}</div>`:''}
  <div class="card"><h3>Where it went (this month)</h3>${top.length?top.map(([c,a])=>`<div style="margin-bottom:8px"><div class="row between" style="font-size:14px"><span>${esc(c)}</span><span>${R(a)}</span></div><div class="bar"><i style="width:${a/top[0][1]*100}%"></i></div></div>`).join(''):'<div class="mut">No expenses yet.</div>'}</div>`}
 function mAdd(){return `<div class="card"><h3>Add</h3><div class="row" style="margin-bottom:10px">${[['exp','Expense'],['inc','Income'],['xfer','Transfer / card bill']].map(([k,n])=>`<button class="${TT===k?'':'g'}" style="flex:1;font-size:13px;padding:9px 4px" onclick="TT='${k}';render()">${n}</button>`).join('')}</div>
@@ -454,7 +464,7 @@ function mAdd(){return `<div class="card"><h3>Add</h3><div class="row" style="ma
  <input id="note" placeholder="Note (optional)"><input id="dt" type="date" value="${td()}"><button class="full" onclick="addTx()">Save</button></div>`}
 function addTx(){const amt=+$('amt').value;if(!(amt>0))return alert('Enter amount');const t={id:uid(),type:TT,amt,acc:$('acc').value,date:$('dt').value||td(),note:v('note')};
  if(TT==='xfer'){t.to=$('to').value;if(t.to===t.acc)return alert('Choose two different accounts');t.cat='Transfer'}else t.cat=$('cat').value;
- S.tx.push(t);if(t.type==='exp'&&t.date===td()){const a=S.hlog[td()]||(S.hlog[td()]=[]);if(!a.includes('k8'))a.push('k8')}save();toast('Saved ✓');render()}
+ S.tx.push(t);FD=FG=t.date;if(t.type==='exp'&&t.date===td()){const a=S.hlog[td()]||(S.hlog[td()]=[]);if(!a.includes('k8'))a.push('k8')}save();toast('Saved ✓');render()}
 function mHist(){const L=S.tx.filter(t=>t.date.startsWith(HM)).sort((a,b)=>b.date.localeCompare(a.date));
  return `<div class="card"><input type="month" value="${HM}" onchange="HM=this.value;render()"><div class="mut" style="margin-bottom:6px">Out ${R(sum(L.filter(t=>t.type==='exp'),t=>t.amt))} · In ${R(sum(L.filter(t=>t.type==='inc'),t=>t.amt))}</div>
  ${L.length?L.map(t=>`<div class="li"><div><div>${t.type==='xfer'?'🔁 '+esc(accName(t.acc))+' → '+esc(accName(t.to)):esc(t.cat)}${t.note?' · '+esc(t.note):''}</div><div class="mut">${t.date}${t.type==='xfer'?'':' · '+esc(accName(t.acc))}</div></div><div class="row"><b class="${t.type==='exp'?'neg':t.type==='inc'?'pos':''}">${t.type==='exp'?'−':t.type==='inc'?'+':''}${R(t.amt)}</b><button class="x" onclick="delTx('${t.id}')">✕</button></div></div>`).join(''):'<div class="mut">Nothing this month.</div>'}</div>`}
@@ -483,6 +493,94 @@ function mAcc(){return `<div class="card"><h3>Monthly spending budget</h3><input
  <div class="row"><input type="number" value="${a.open}" placeholder="Start" onchange="S.acc[${i}].open=+this.value;save();toast('Saved')">${a.type==='card'?`<input type="number" value="${a.limit||0}" placeholder="Limit" onchange="S.acc[${i}].limit=+this.value;save()">`:''}</div></div>`).join('')}
  <div class="row" style="margin-top:10px"><input id="an" placeholder="New account (Cash, Paytm…)" style="margin:0"><select id="aty" style="margin:0;width:110px"><option value="bank">Bank</option><option value="card">Card</option></select><button onclick="addAcc()">+</button></div></div>`}
 function addAcc(){const n=v('an');if(!n)return;S.acc.push({id:uid(),name:n,type:$('aty').value,open:0,limit:0});save();render()}
+
+/* =================== MONEY GRAPHS =================== */
+const C0='#eef1f7',CSEL='#4f46e5',part=f=>`rgba(14,165,233,${(.18+.55*f).toFixed(2)})`;
+function weekOf(off){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return [...Array(7)].map((_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return ds(x)})}
+function periodDays(V,O){
+ if(V==='week'){const Wk=weekOf(O);return{label:O===0?'This week':O===-1?'Last week':shortDate(Wk[0])+' – '+shortDate(Wk[6]),days:Wk}}
+ if(V==='month'){const x=new Date();x.setDate(1);x.setMonth(x.getMonth()+O);const y=x.getFullYear(),m=x.getMonth(),n=new Date(y,m+1,0).getDate();
+  return{label:x.toLocaleDateString('en-IN',{month:'long',year:'numeric'}),days:[...Array(n)].map((_,i)=>ds(new Date(y,m,i+1))),lead:(new Date(y,m,1).getDay()+6)%7}}
+ const y=new Date().getFullYear()+O,days=[];for(let d=new Date(y,0,1);d.getFullYear()===y;d.setDate(d.getDate()+1))days.push(ds(d));return{label:String(y),days,year:y}}
+function gridView(V,p,cf,lf,pk,sd){const sel=d=>d===sd?`;outline:2px solid ${CSEL};outline-offset:1px`:'';
+ if(V==='week'){const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  return `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${p.days.map((d,i)=>`<div onclick="${pk}('${d}')" style="background:${cf(d)};border-radius:8px;padding:8px 2px;text-align:center${sel(d)}"><div style="font-size:11px">${DN[i]}</div><div style="font-weight:800;font-size:16px">${+d.slice(8)}</div><div style="font-size:11px">${lf(d)||'–'}</div></div>`).join('')}</div>`}
+ if(V==='month')return `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${['M','T','W','T','F','S','S'].map(x=>`<div class="mut" style="text-align:center">${x}</div>`).join('')}${'<div></div>'.repeat(p.lead)}${p.days.map(d=>{const l=lf(d);return `<div onclick="${pk}('${d}')" style="background:${cf(d)};border-radius:6px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center${sel(d)}"><b style="font-size:13px">${+d.slice(8)}</b>${l?`<span style="font-size:9px">${l}</span>`:''}</div>`}).join('')}</div>`;
+ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let h='';
+ for(let m=0;m<12;m++){const n=new Date(p.year,m+1,0).getDate();h+=`<div style="display:grid;grid-template-columns:26px repeat(31,1fr);gap:2px;margin-bottom:3px;align-items:center"><span class="mut" style="font-size:10px">${MN[m]}</span>${[...Array(31)].map((_,i)=>{if(i>=n)return '<span></span>';const d=ds(new Date(p.year,m,i+1));return `<span class="ycell" onclick="${pk}('${d}')" style="background:${cf(d)}${d===sd?`;outline:1px solid ${CSEL}`:''}"></span>`}).join('')}</div>`}
+ return h}
+function viewBtns(cur,fn){return `<div class="row" style="margin-bottom:10px">${[['week','Week'],['month','Month'],['year','Year']].map(([k,n])=>`<button class="${cur===k?'':'g'}" style="flex:1;padding:8px;font-size:13px" onclick="${fn}('${k}')">${n}</button>`).join('')}</div>`}
+const CCOL={Food:'#f97316',Groceries:'#22c55e',Transport:'#0ea5e9',Fuel:'#eab308',Shopping:'#ec4899',Bills:'#8b5cf6',Rent:'#ef4444',Recharge:'#14b8a6',Education:'#3b82f6',Health:'#10b981',Entertainment:'#d946ef',Gifts:'#fb7185',Other:'#94a3b8'};
+const ccol=c=>CCOL[c]||'#94a3b8';
+const kR=n=>{n=Math.round(n);return '₹'+(n>=100000?(n/100000).toFixed(1).replace('.0','')+'L':n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':n)};
+let SPM={},FIRST=td(),FREF=1,FV='month',FO=0,FD=td(),FW=0,FG=td();
+function buildSPM(){SPM={};FIRST=td();
+ S.tx.forEach(t=>{if(t.date<FIRST)FIRST=t.date;if(t.type!=='exp'||NOSPEND.includes(t.cat))return;const o=SPM[t.date]||(SPM[t.date]={});o[t.cat]=(o[t.cat]||0)+t.amt});
+ const vals=Object.values(SPM).map(o=>sum(Object.values(o),x=>x));FREF=vals.length?sum(vals,x=>x)/vals.length:1}
+const spentOn=d=>sum(Object.values(SPM[d]||{}),x=>x);
+const catsOn=d=>Object.entries(SPM[d]||{}).sort((a,b)=>b[1]-a[1]);
+const incOn=d=>sum(S.tx.filter(t=>t.type==='inc'&&t.cat!=='Borrowed'&&t.date===d),t=>t.amt);
+const dayLim=d=>S.budget>0?S.budget/new Date(+d.slice(0,4),+d.slice(5,7),0).getDate():0;
+const cmp=(x,lbl)=>x>0?`<span class="neg">▲ ${R(x)} more</span> ${lbl}`:x<0?`<span class="pos">▼ ${R(-x)} less</span> ${lbl}`:`Same ${lbl}`;
+const FNO='#bbf7d0',FOVER='#fdba74',FWAY='#f87171';
+function fColor(d){if(d>td()||d<FIRST)return C0;const s=spentOn(d);if(!s)return FNO;const f=s/(dayLim(d)||FREF);return f>1.5?FWAY:f>1?FOVER:part(f)}
+function fView(x){FV=x;FO=0;render()}
+function fNav(n){const o=Math.min(0,FO+n);if(o===FO)return;FO=o;render()}
+function fPick(d){FD=d;render()}
+function fDay(n){const k=addD(FD,n);if(k>td())return;FD=k;render()}
+function fMon(off){FV='month';FO=off;FD=off===0?td():periodDays('month',off).days.at(-1);render();toast('Opened in heatmap ↓')}
+function fSum(days,V,O){const PD=days.filter(d=>d<=td()&&d>=FIRST);
+ if(!PD.length||!S.tx.length)return '<div class="mut" style="margin-top:12px">No data in this period yet.</div>';
+ const T=sum(PD,spentOn),I=sum(PD,incOn),ns=PD.filter(d=>!spentOn(d)).length,big=PD.reduce((b,d)=>spentOn(d)>spentOn(b)?d:b,PD[0]),
+  over=PD.filter(d=>dayLim(d)&&spentOn(d)>dayLim(d)).length,n=days.filter(d=>d<=td()).length,
+  PV=periodDays(V,O-1).days.slice(0,O===0?n:undefined),PT=sum(PV,spentOn),dif=T-PT;
+ const cat={},pc={};PD.forEach(d=>catsOn(d).forEach(([c,a])=>cat[c]=(cat[c]||0)+a));PV.forEach(d=>catsOn(d).forEach(([c,a])=>pc[c]=(pc[c]||0)+a));
+ const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
+ return `<div class="row" style="margin-top:12px;gap:16px;flex-wrap:wrap"><div><div class="mut">TOTAL SPENT</div><div class="stat">${R(T)}</div></div><div><div class="mut">AVG / DAY</div><div class="stat">${R(T/PD.length)}</div></div>
+ <div><div class="mut">NO-SPEND DAYS</div><div class="stat">${ns}/${PD.length}</div></div>
+ ${S.budget>0?`<div><div class="mut">OVER DAILY LIMIT</div><div class="stat ${over?'neg':''}">${over}</div></div>`:`<div><div class="mut">BIGGEST DAY</div><div class="stat">${R(spentOn(big))}</div></div>`}</div>
+ <div class="mut" style="margin-top:8px">Income ${R(I)} · Saved <span class="${I-T<0?'neg':'pos'}">${R(I-T)}</span></div>
+ <div style="margin-top:6px;font-size:13px">${cmp(dif,O===0?`than the same days last ${V}`:`than the previous ${V}`)}${PT?` <span class="mut">(${dif>=0?'+':''}${Math.round(dif/PT*100)}%)</span>`:''}</div>
+ ${spentOn(big)?`<div class="li" onclick="fPick('${big}')" style="cursor:pointer"><span>🔺 Biggest day: ${shortDate(big)}</span><b>${R(spentOn(big))}</b></div>`:''}
+ ${top.length?`<div class="mut" style="margin-top:12px">BY CATEGORY <span style="font-size:10px">(change vs previous)</span></div>${top.map(([c,a])=>{const ch=a-(pc[c]||0);return `<div style="margin-top:6px"><div class="row between" style="font-size:14px"><span><span class="dot" style="background:${ccol(c)}"></span>${esc(c)}</span><span>${R(a)} <span class="mut">${Math.round(a/T*100)}%</span> <span class="${ch>0?'neg':'pos'}" style="font-size:11px">${ch>0?'▲':ch<0?'▼':''}${ch?kR(Math.abs(ch)):''}</span></span></div><div class="bar"><i style="width:${a/top[0][1]*100}%;background:${ccol(c)}"></i></div></div>`}).join('')}`:'<div class="pos" style="margin-top:10px">Zero spending in this period 🧊</div>'}`}
+function fDetail(){const d=FD,fut=d>td(),pre=!fut&&d<FIRST,s=spentOn(d),lim=dayLim(d),sel=catsOn(d),L=S.tx.filter(t=>t.date===d),diff=s-spentOn(addD(d,-1));
+ const status=fut?'Future day':pre?'Before you started tracking':s?`${R(s)} spent${lim?` · ${Math.round(s/lim*100)}% of daily limit`:''}`:'No-spend day 🧊';
+ return `<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+ <div class="row between"><button class="x" onclick="fDay(-1)">◀</button><div style="text-align:center"><b>${longDate(d)}</b><div class="mut ${lim&&s>lim?'neg':''}">${status}</div></div><button class="x" onclick="fDay(1)" style="${d>=td()?'opacity:.25':''}">▶</button></div>
+ ${sel.length?`<div class="bar" style="margin-top:10px;display:flex">${sel.map(([c,x])=>`<i style="width:${x/s*100}%;background:${ccol(c)};border-radius:0"></i>`).join('')}</div>
+ ${sel.map(([c,x])=>`<div class="row between" style="font-size:14px;margin-top:7px"><span><span class="dot" style="background:${ccol(c)}"></span>${esc(c)}</span><span>${R(x)} <span class="mut">${Math.round(x/s*100)}%</span></span></div>`).join('')}`:''}
+ ${L.length?`<div class="mut" style="margin-top:14px">TRANSACTIONS</div>${L.map(t=>`<div class="li"><div>${t.type==='xfer'?'🔁 '+esc(accName(t.acc))+' → '+esc(accName(t.to)):esc(t.cat)}${t.note?` <span class="mut">· ${esc(t.note)}</span>`:''}<div class="mut">${t.type==='xfer'?'Transfer':esc(accName(t.acc))}</div></div><b class="${t.type==='exp'?'neg':t.type==='inc'?'pos':''}">${t.type==='exp'?'−':t.type==='inc'?'+':''}${R(t.amt)}</b></div>`).join('')}`:''}
+ ${!fut&&!pre&&(s||spentOn(addD(d,-1)))?`<div class="mut" style="margin-top:8px">${cmp(diff,'than the day before')}</div>`:''}</div>`}
+function fmap(){const p=periodDays(FV,FO);return `<div class="card"><h3>💸 Spending heatmap</h3>${viewBtns(FV,'fView')}
+ <div class="row between" style="margin-bottom:10px"><button class="x" onclick="fNav(-1)">◀</button><b>${p.label}</b><button class="x" onclick="fNav(1)" style="${FO>=0?'opacity:.25':''}">▶</button></div>
+ ${gridView(FV,p,fColor,d=>{const s=spentOn(d);return s&&d<=td()?kR(s):''},'fPick',FD)}
+ <div class="row wrap" style="gap:10px;margin-top:10px;font-size:11px;color:var(--mut)"><span><span class="dot" style="background:${FNO}"></span>No spend</span><span><span class="dot" style="background:${part(.6)}"></span>${S.budget>0?'Within limit':'Below avg'}</span><span><span class="dot" style="background:${FOVER}"></span>${S.budget>0?'Over limit':'Above avg'}</span><span><span class="dot" style="background:${FWAY}"></span>Way over</span></div>
+ ${fSum(p.days,FV,FO)}${fDetail()}</div>`}
+function fWk(n){const g=Math.min(0,FW+n);if(g===FW)return;FW=g;FG=FW===0?td():weekOf(FW)[6];render()}
+function fGPick(d){FG=d;render()}
+function fUsage(){const Wk=weekOf(FW),tot=Wk.map(spentOn),lim=dayLim(td()),max=Math.max(lim,...tot,1),wt=sum(tot,x=>x),past=Wk.filter(d=>d<=td()).length||1,
+ pw=sum(weekOf(FW-1).slice(0,FW===0?past:7),spentOn),sel=catsOn(FG),st=spentOn(FG),diff=st-spentOn(addD(FG,-1)),DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ let a=0;const grad=st?sel.map(([c,m])=>{const g=`${ccol(c)} ${a/st*360}deg ${(a+m)/st*360}deg`;a+=m;return g}).join(','):`${C0} 0deg 360deg`;
+ return `<div class="card"><h3>📊 Spending this week</h3>
+ <div class="row between"><button class="x" onclick="fWk(-1)">◀</button><div style="text-align:center"><b>${FW===0?'This week':FW===-1?'Last week':shortDate(Wk[0])+' – '+shortDate(Wk[6])}</b><div class="mut">Total ${R(wt)} · Avg ${R(wt/past)}/day</div></div><button class="x" onclick="fWk(1)" style="${FW>=0?'opacity:.25':''}">▶</button></div>
+ <div class="mut" style="text-align:center;margin-top:4px;font-size:12px">${cmp(wt-pw,'than the week before')}</div>
+ <div class="chart">${lim?`<div class="goal" style="bottom:${lim/max*100}%"><span>Limit ${kR(lim)}/day</span></div>`:''}
+ ${Wk.map((d,i)=>`<div class="col ${d===FG?'sel':''}" onclick="fGPick('${d}')"><div class="stack" style="height:${tot[i]/max*100}%">${catsOn(d).map(([c,m])=>`<i style="height:${m/tot[i]*100}%;background:${ccol(c)}"></i>`).join('')}</div></div>`).join('')}</div>
+ <div class="labels">${Wk.map((d,i)=>`<small class="${d===FG?'on':''}" onclick="fGPick('${d}')">${DN[i]}</small>`).join('')}</div>
+ <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><b>${longDate(FG)}</b>
+ <div class="row" style="gap:16px;margin-top:12px"><div class="donut" style="background:conic-gradient(${grad})"><div>${kR(st)}</div></div>
+ <div style="flex:1">${sel.length?sel.map(([c,m])=>`<div class="row between" style="font-size:14px;margin-bottom:7px"><span><span class="dot" style="background:${ccol(c)}"></span>${esc(c)}</span><span>${R(m)} <span class="mut">${Math.round(m/st*100)}%</span></span></div>`).join(''):`<div class="mut">${FG>td()?'Future day':'No spending this day 🧊'}</div>`}</div></div>
+ <div class="mut" style="margin-top:10px">${cmp(diff,'than the day before')}</div></div></div>`}
+function fMonths(){const M=[...Array(6)].map((_,i)=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-5+i);const k=ds(x).slice(0,7);
+  return{k,off:i-5,n:x.toLocaleDateString('en-IN',{month:'short'}),out:sum(Object.keys(SPM).filter(d=>d.startsWith(k)),spentOn),inc:sum(S.tx.filter(t=>t.type==='inc'&&t.cat!=='Borrowed'&&t.date.startsWith(k)),t=>t.amt)}});
+ const max=Math.max(1,S.budget||0,...M.map(m=>Math.max(m.out,m.inc)));
+ return `<div class="card"><h3>📈 Income vs spending (6 months)</h3>
+ <div class="chart">${S.budget>0?`<div class="goal" style="bottom:${S.budget/max*100}%"><span>Budget ${kR(S.budget)}</span></div>`:''}
+ ${M.map(m=>`<div class="col" style="gap:3px" onclick="fMon(${m.off})"><div class="stack" style="width:40%;height:${m.inc/max*100}%;background:var(--ok)"></div><div class="stack" style="width:40%;height:${m.out/max*100}%;background:${S.budget>0&&m.out>S.budget?'var(--bad)':'#0ea5e9'}"></div></div>`).join('')}</div>
+ <div class="labels">${M.map(m=>`<small class="${m.off===0?'on':''}" onclick="fMon(${m.off})">${m.n}</small>`).join('')}</div>
+ <div class="row" style="gap:10px;margin-top:8px;font-size:11px;color:var(--mut)"><span><span class="dot" style="background:var(--ok)"></span>Income</span><span><span class="dot" style="background:#0ea5e9"></span>Spent</span>${S.budget>0?'<span><span class="dot" style="background:var(--bad)"></span>Over budget</span>':''}</div>
+ <div style="margin-top:8px">${M.slice().reverse().map(m=>{const sv=m.inc-m.out;return `<div class="li" onclick="fMon(${m.off})" style="cursor:pointer"><div>${m.n}${m.off===0?' <span class="mut">(so far)</span>':''}<div class="mut">Spent ${R(m.out)} · Income ${R(m.inc)}</div></div><b class="${sv<0?'neg':'pos'}">${sv>=0?'+':''}${R(sv)}${m.inc?` <span class="mut">${Math.round(sv/m.inc*100)}%</span>`:''}</b></div>`}).join('')}</div></div>`}
+function mAna(){buildSPM();return fMonths()+fmap()+fUsage()}
 
 /* =================== CALENDAR EXPORT (.ics) =================== */
 const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n');
