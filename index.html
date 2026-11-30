@@ -98,6 +98,7 @@ const between=(a,b)=>Math.round((D(b)-D(a))/864e5);
 const mondayOf=d=>addD(d,-((dow(d)+6)%7));
 const nextWed=d=>addD(d,(3-dow(d)+7)%7);
 const wc=s=>(s||'').trim().split(/\s+/).filter(Boolean).length;
+const NATIVE=!!(window.Android&&window.Android.setPlan);
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2200)}
 
 /* =================== THE PLAN (from your PhD Execution System) =================== */
@@ -249,13 +250,13 @@ function disc(){if(confirm('Stop syncing on this device?')){SY={};localStorage.r
 const fired=()=>{const f=JSON.parse(localStorage.getItem(FK)||'{}');return f.d===td()?f:{d:td(),k:{}}};
 const saveFired=f=>localStorage.setItem(FK,JSON.stringify(f));
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.35)}catch(e){}}
-async function notify(title,body){toast(title+' · '+body);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();
+async function notify(title,body){if(NATIVE){toast(title+' · '+body);try{Android.notifyNow(title,body)}catch(e){}return}toast(title+' · '+body);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();
  if(!('Notification' in window)||Notification.permission!=='granted')return;
  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,tag:title+body});return}new Notification(title,{body})}catch(e){}}
-async function enableNotif(){if(!('Notification' in window)){S.notif.on=true;save();render();return alert('This browser has no system notifications. In-app alerts (sound + vibration) are on, but only while the app is open. Use "Export to calendar" for reliable phone reminders.')}
+async function enableNotif(){if(NATIVE){S.notif.on=true;save();try{Android.requestNotif()}catch(e){}render();return}if(!('Notification' in window)){S.notif.on=true;save();render();return alert('This browser has no system notifications. In-app alerts (sound + vibration) are on, but only while the app is open. Use "Export to calendar" for reliable phone reminders.')}
  const p=await Notification.requestPermission();S.notif.on=true;save();render();
  if(p==='granted')notify('Reminders on','You\'ll get a ping '+S.notif.lead+' min before each block.');else alert('Notifications are blocked in browser settings. In-app alerts still work while the app is open. Export to calendar for reliable reminders.')}
-function tick(){const d=td(),n=nowMin(),F=fired(),lead=+S.notif.lead||0;
+function tick(){if(NATIVE)return;const d=td(),n=nowMin(),F=fired(),lead=+S.notif.lead||0;
  const chk=(key,at,title,body)=>{if(F.k[key])return;if(n>=at&&n<at+3){F.k[key]=1;saveFired(F);notify(title,body)}};
  // block length reached: always alert (even with reminders off)
  if(S.timer.run&&el()>=S.timer.plan*60000){const key='blk'+S.timer.t0;if(!F.k[key]){F.k[key]=1;saveFired(F);notify('Block time done ('+fm(S.timer.plan)+')','Stop the timer and do the closed-laptop recall.')}}
@@ -345,14 +346,15 @@ const hms=ms=>{const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor(
 async function lock(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 function catFor(l){return /Maths|Eq \(|derivation/i.test(l)?CATS[0]:/Reading|paper|spec|Literature/i.test(l)?CATS[1]:/OAI/i.test(l)&&!/Coding/i.test(l)?CATS[3]:/Coding|simulation|MATLAB/i.test(l)?CATS[2]:/handout|notebook|Docs|Writing|Attribution/i.test(l)?CATS[4]:CATS[5]}
 function startFromSlot(){const d=td(),n=nowMin(),c=curSlot(slotsFor(d),n);if(c){S.timer.cat=catFor(c.l);S.timer.plan=Math.max(15,Math.min(120,c.E-n));const g=GDAYS[d];if(!S.timer.topic&&g)S.timer.topic=g.t}P='focus';startT()}
-function startT(){if(S.timer.run)return;S.timer.topic=$('topic')?v('topic'):S.timer.topic;S.timer.run=true;S.timer.t0=Date.now();save();lock();render();scrollTo(0,0)}
-function pauseT(){if(!S.timer.run)return;S.timer.acc=el();S.timer.run=false;save();wl?.release?.();render()}
+function startT(){if(S.timer.run)return;S.timer.topic=$('topic')?v('topic'):S.timer.topic;S.timer.run=true;S.timer.t0=Date.now();save();nativeTimer();lock();render();scrollTo(0,0)}
+function pauseT(){if(!S.timer.run)return;S.timer.acc=el();S.timer.run=false;save();nativeTimer();wl?.release?.();render()}
 function stopT(){const mins=Math.round(el()/60000),t=S.timer;const topic=$('topic')?v('topic'):t.topic,q=(t.q||'').trim();
- S.timer={...t,run:false,t0:0,acc:0,topic,q:''};wl?.release?.();wl=null;let sid=null;
+ S.timer={...t,run:false,t0:0,acc:0,topic,q:''};nativeTimer();wl?.release?.();wl=null;let sid=null;
  if(mins>=1){sid=uid();S.sessions.push({id:sid,date:td(),mins,cat:t.cat,topic,q:q||topic||t.cat,at:new Date().toTimeString().slice(0,5)});toast('Saved '+fm(mins))}else alert('Less than 1 minute. Not saved.');
  save();render();if(sid)openRecall(sid)}
 function setCat(i){S.timer.cat=CATS[i];save();render()}
-function setPlan(m){S.timer.plan=m;save();render()}
+function setPlan(m){S.timer.plan=m;save();nativeTimer();render()}
+function nativeTimer(){if(!NATIVE)return;try{if(S.timer.run)Android.setTimerAlarm(S.timer.t0+S.timer.plan*60000-S.timer.acc,'Block time done ('+fm(S.timer.plan)+')');else Android.cancelTimerAlarm()}catch(e){}}
 function addMan(){const mins=+$('mm').value;if(!(mins>0))return alert('Enter minutes');S.sessions.push({id:uid(),date:$('md').value||td(),mins:Math.round(mins),cat:$('mc').value,topic:v('mt'),q:v('mt')});save();toast('Added');render()}
 function delS(id){if(confirm('Delete this session?')){S.sessions=S.sessions.filter(s=>s.id!==id);save();render()}}
 function calCard(){const x=new Date(),y=x.getFullYear(),m=x.getMonth(),nd=new Date(y,m+1,0).getDate(),lead=(new Date(y,m,1).getDay()+6)%7;let h='';
@@ -595,14 +597,45 @@ function buildICS(st,lead){const BY=['SU','MO','TU','WE','TH','FR','SA'],G={};
  S.rem.filter(r=>!r.done&&!r.auto&&r.date>=td()).forEach(r=>ev('r'+r.id,['SUMMARY:'+icsEsc(r.text),'DTSTART:'+icsDT(r.date,tm(r.time)),'DTEND:'+icsDT(r.date,tm(r.time)+15)],['PT0M']));
  S.fixed.forEach(f=>ev('f'+f.id,['SUMMARY:'+icsEsc('Pay '+f.name+' ('+R(f.amt)+')'),'DTSTART;VALUE=DATE:'+(st.slice(0,8)+pad(Math.min(f.day,28))).replace(/-/g,''),'RRULE:FREQ=MONTHLY;UNTIL=20271231'],['PT9H']));
  L.push('END:VCALENDAR');return L.map(x=>x.length>60?x.match(/.{1,60}/g).join('\r\n '):x).join('\r\n')}
-function exportICS(){const st=v('icsd')||'2026-12-14',txt=buildICS(st,+S.notif.lead||5),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='phd-arc-reminders.ics';a.click();toast('Open the file to add it to your calendar')}
+function exportICS(){const st=v('icsd')||'2026-12-14',txt=buildICS(st,+S.notif.lead||5);if(NATIVE){Android.saveFile('phd-arc-reminders.ics','text/calendar',txt);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='phd-arc-reminders.ics';a.click();toast('Open the file to add it to your calendar')}
+
+
+/* =================== PHONE APP BRIDGE =================== */
+// The Android app schedules real alarms and runs the blocker from this plan (next 14 days).
+function planJSON(){const out={lead:+S.notif.lead||0,events:[],blocks:[]},base=td(),now=Date.now(),ep=(d,m)=>D(d).getTime()+m*60000,L=out.lead;
+ for(let i=0;i<14;i++){const d=addD(base,i),sl=slotsFor(d);
+  if(S.notif.on){sl.filter(x=>x.n).forEach(x=>out.events.push({at:ep(d,x.s-L),title:(L?'In '+L+' min · ':'')+ft(x.s),body:x.l}));
+   S.rem.filter(r=>r.date===d&&!r.done).forEach(r=>out.events.push({at:ep(d,tm(r.time)),title:'Reminder · '+r.time,body:r.text}));
+   GATES.forEach(([g,l])=>{const dl=between(d,g);if(dl===7||dl===1||dl===0)out.events.push({at:ep(d,540),title:dl?dl+' day'+(dl>1?'s':'')+' to deadline':'Deadline TODAY',body:l})});
+   const y=addD(d,-1);if(GDAYS[y]&&dow(y)!==0&&!S.pmin[y]&&!S.miss[y])out.events.push({at:ep(d,480),title:'Yesterday\'s minimum isn\'t ticked',body:GDAYS[y].m});
+   if(dow(d)===2&&(S.wed[nextWed(d)]||[]).filter(Boolean).length<WEDCHK.length)out.events.push({at:ep(d,15*60),title:'Wednesday handout due at 17:00',body:'Checklist '+(S.wed[nextWed(d)]||[]).filter(Boolean).length+'/'+WEDCHK.length+' done.'})}
+  const sleep=sl.find(z=>z.t==='sleep');
+  sl.filter(x=>x.t==='deep'||x.t==='prep').forEach(x=>out.blocks.push({s:ep(d,x.s),e:ep(d,x.E),k:'focus',l:x.l}));
+  sl.filter(x=>x.t==='nogame').forEach(x=>out.blocks.push({s:ep(d,x.s),e:ep(d,sleep?sleep.s:x.E),k:'games',l:'No gaming tonight'}));
+  const wind=sl.find(z=>z.t==='wind'),nw=slotsFor(addD(d,1)).find(z=>z.t==='wake');
+  if(wind&&nw)out.blocks.push({s:ep(d,wind.E),e:ep(addD(d,1),nw.s),k:'night',l:'Screens off · time to sleep'})}
+ out.events=out.events.filter(e=>e.at>now).sort((a,b)=>a.at-b.at).slice(0,240);
+ const refresh=ep(addD(base,12),20*60);out.events.push({at:refresh,title:'Open PhD Arc once',body:'So your reminders and blocker keep running for the next two weeks.'});
+ out.blocks=out.blocks.filter(b=>b.e>now);return JSON.stringify(out)}
+let lastPlan='',planT=null;
+function pushPlan(){if(!NATIVE)return;clearTimeout(planT);planT=setTimeout(()=>{const j=planJSON();if(j!==lastPlan){lastPlan=j;try{Android.setPlan(j)}catch(e){}}},800)}
+window.onNativeResume=()=>{render();pull()};
+function nativeCard(){let st={};try{st=JSON.parse(Android.status())}catch(e){}
+ const row=(ok,label,btn,fn)=>`<div class="li"><span>${ok?'✅':'⚠️'} ${label}</span>${ok?'':`<button class="sm" onclick="${fn}">${btn}</button>`}</div>`;
+ return `<div class="card"><h3>📱 Phone app</h3>
+ ${row(st.notif,'Notifications allowed','Allow','Android.requestNotif()')}
+ ${row(st.exact,'Reminders on the exact minute','Allow','Android.openExact()')}
+ ${row(st.battery,'Battery unrestricted (no delayed reminders)','Fix','Android.openBattery()')}
+ ${row(st.blocker,'App blocker running','Set up','Android.openBlocker()')}
+ <div class="mut" style="margin-top:6px">${S.notif.on?(st.alarms||0)+' reminders scheduled as phone alarms for the next 14 days. They fire even when the app is closed.':'Reminders are off. Turn them on below.'}</div>
+ <button class="full" style="margin-top:10px" onclick="Android.openBlocker()">🛡 Blocker: choose apps & times</button></div>`}
 
 /* =================== SETTINGS =================== */
-function pSet(){const perm='Notification' in window?Notification.permission:'unsupported';
- return `<div class="card"><h3>🔔 Reminders</h3><div class="row between"><span>${S.notif.on?'On':'Off'} <span class="mut">· browser permission: ${perm}</span></span>${S.notif.on?`<button class="g sm" onclick="S.notif.on=false;save();render()">Turn off</button>`:`<button class="sm" onclick="enableNotif()">Turn on</button>`}</div>
+function pSet(){const perm=NATIVE?'phone app':'Notification' in window?Notification.permission:'unsupported';
+ return `${NATIVE?nativeCard():''}<div class="card"><h3>🔔 Reminders</h3><div class="row between"><span>${S.notif.on?'On':'Off'} <span class="mut">· browser permission: ${perm}</span></span>${S.notif.on?`<button class="g sm" onclick="S.notif.on=false;save();render()">Turn off</button>`:`<button class="sm" onclick="enableNotif()">Turn on</button>`}</div>
  <div class="mut" style="margin:10px 0 6px">Remind me before each block:</div>${[0,5,10].map(x=>`<button class="chip ${+S.notif.lead===x?'on':''}" onclick="S.notif.lead=${x};save();render()">${x?x+' min before':'at start'}</button>`).join('')}
  <button class="g full" onclick="notify('Test reminder','This is how a block reminder looks.')">Send a test</button>
- <div class="mut" style="margin-top:8px">The app can only ping you while it is open or in a recent tab. For reminders that always arrive, also export your timetable to your phone's calendar below.</div></div>
+ <div class="mut" style="margin-top:8px">${NATIVE?'Phone app: reminders are real alarms and arrive even when the app is closed.':'The app can only ping you while it is open or in a recent tab.'} For reminders that always arrive, also export your timetable to your phone's calendar below.</div></div>
  <div class="card"><h3>📆 Export timetable to calendar (.ics)</h3><div class="mut" style="margin-bottom:8px">Adds your weekly timetable reminders, all deadlines (7 days, 1 day and on the day), bills and one-off reminders to Google Calendar or any phone calendar. Your phone then alerts you even when this app is closed.</div>
  <div class="mut">Start from (14 Dec = after the sleep reset)</div><input id="icsd" type="date" value="${td()>'2026-12-14'?td():'2026-12-14'}"><button class="full" onclick="exportICS()">⬇ Download calendar file</button></div>
  <div class="card"><h3>✅ Habits</h3>${S.habits.map(h=>`<div class="li"><div>${esc(h.n)}<div class="mut">${(h.days||ALL).length===7?'Every day':(h.days||ALL).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x]).join(', ')}</div></div><button class="x" onclick="delH('${h.id}')">✕</button></div>`).join('')}
@@ -614,7 +647,7 @@ function pSet(){const perm='Notification' in window?Notification.permission:'uns
  <div class="card"><h3>Danger zone</h3><button class="r full" onclick="if(confirm('Delete ALL PhD Arc data on this device?')&&confirm('Really?')){localStorage.removeItem(K2);location.reload()}">Reset this device</button></div>`}
 function delH(id){if(confirm('Remove this habit?')){S.habits=S.habits.filter(h=>h.id!==id);save();render()}}
 function addH(){const n=v('nh');if(!n)return;const k=v('nhd');S.habits.push({id:uid(),n,days:k==='wk'?[1,2,3,4,5]:k==='mt'?[1,2,3,4]:ALL,from:td()});save();render()}
-function exportD(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`phd-arc-backup-${td()}.json`;a.click()}
+function exportD(){if(NATIVE){Android.saveFile(`phd-arc-backup-${td()}.json`,'application/json',JSON.stringify(S));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`phd-arc-backup-${td()}.json`;a.click()}
 function importD(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{S=migrate(JSON.parse(r.result));save();render();alert('Restored!')}catch(e){alert('Invalid backup file')}};r.readAsText(f)}
 
 /* =================== CORE =================== */
@@ -622,14 +655,14 @@ function head(){const d=td(),day=between(PLAN_START,d)+1,g=GATES.find(([x])=>x>=
  $('hsub').innerHTML=(day<1?`Plan starts ${shortDate(PLAN_START)}`:day>between(PLAN_START,PLAN_END)+1?'Plan complete':`Day ${day} of ${between(PLAN_START,PLAN_END)+1}`)+(g?`<br>${between(d,g[0])} days → ${esc(g[1])}`:'')}
 function go(p){P=p;render();scrollTo(0,0)}
 function render(){head();$('app').innerHTML={today:pToday,focus:pFocus,plan:pPlan,week:pWeek,money:pMoney,set:pSet}[P]();
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===P));$('nst').textContent=S.timer.run?'🔴':'⏱';setSync(syncState);drawRC();upd()}
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===P));$('nst').textContent=S.timer.run?'🔴':'⏱';setSync(syncState);drawRC();upd();pushPlan()}
 function upd(){const t=$('tm');if(t){t.textContent=hms(el());const b=$('tmb');if(b&&S.timer.plan)b.style.width=Math.min(100,el()/(S.timer.plan*60000)*100)+'%'}}
 let lastMin=nowMin(),lastDay=td();
 setInterval(()=>{upd();const n=nowMin(),a=document.activeElement;
  if(n!==lastMin){lastMin=n;if(td()!==lastDay){lastDay=td();HY=false}const typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);if((P==='today'||P==='focus')&&!typing&&!$('rc'))render()}},1000);
 setInterval(tick,20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.timer.run)lock();render();tick();pull()}});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // bills due today → one-off reminder at 09:00 (automatic)
 (function(){const d=td(),m=mo();S.fixed.forEach(f=>{if(+d.slice(8)===Math.min(f.day,new Date(+d.slice(0,4),+d.slice(5,7),0).getDate())&&!(f.paid||{})[m]&&!S.rem.some(r=>r.date===d&&r.text==='Pay '+f.name))S.rem.push({id:uid(),date:d,time:'09:00',text:'Pay '+f.name+' ('+R(f.amt)+')',done:false,auto:true})})})();
 render();tick();pull();
