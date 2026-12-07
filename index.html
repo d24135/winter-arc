@@ -169,13 +169,12 @@ const CATS=['Maths / derivation','Reading: paper / spec','Coding / simulation','
 const OUTK=[['d','Derivation'],['s','Section understood'],['f','Figure'],['c','Own script'],['b','Bug fixed'],['q','Research Q']];
 const WHY=['Too tired / slept late','Phone / reels / gaming','Didn\'t know where to start','Felt too hard','Lab / admin work','Other'];
 const ALL=[0,1,2,3,4,5,6];
-const HDEF=[{id:'k1',n:'Up at wake time (no snooze)',days:ALL},{id:'k2',n:'Lights out on time',days:ALL},{id:'k3',n:'No gaming tonight',days:[1,2,3,4]},{id:'k4',n:'Phone away during deep blocks',days:[1,2,3,4,5,6]},{id:'k5',n:'Exercise 30–40 min',days:[1,2,3,4,5]},{id:'k7',n:'Notebook entry + git commit',days:[1,2,3,4,5,6]},{id:'k8',n:'Log today\'s expenses',days:ALL}];
+const HDEF=[{id:'k1',n:'Up at wake time (no snooze)',days:ALL},{id:'k2',n:'Lights out on time',days:ALL},{id:'k3',n:'Stopped gaming at 22:30',days:ALL},{id:'k4',n:'Phone away during deep blocks',days:[1,2,3,4,5,6]},{id:'k5',n:'Exercise 30–40 min',days:[1,2,3,4,5]},{id:'k7',n:'Notebook entry + git commit',days:[1,2,3,4,5,6]},{id:'k8',n:'Log today\'s expenses',days:ALL}];
 
 /* =================== TIMETABLE =================== */
 // [start, end, label, type, notify]   Lab 10:30–18:00 · lunch 12:00–13:30 · no nap
-const EVE=game=>[['18:15','19:00','Exercise · 30–40 min','ex',1],['19:00','20:00','Free · shower','free'],['20:00','20:45','Dinner','meal'],
- game?['20:45','22:15','Gaming allowed 🎮 · stop at 22:15','game',1]:['20:45','22:15','Recreation · NO gaming tonight','nogame',1],
- ['22:15','22:45','Wind-down · screens off at 22:45','wind',1],['23:00','','Lights out','sleep',1]];
+const EVE=()=>[['18:15','19:00','Exercise · 30–40 min','ex',1],['19:00','19:45','Free · shower','free'],['19:45','20:30','Dinner','meal'],
+ ['20:30','22:30','Gaming 🎮 · hard stop at 22:30','game',1],['22:30','23:00','STOP gaming · wind-down · screens off at 23:00','wind',1],['23:00','','Lights out','sleep',1]];
 function WKT(day){const r=(day===1||day===4)?'Reading: paper / spec':'Coding';return [
  ['07:00','','Wake · water · 10 min daylight','wake',1],['07:00','07:45','Freshen up · breakfast','meal'],
  ['07:45','08:00','Read today\'s 3 targets · phone in another room','plan',1],['08:00','09:35','Deep 1 · Maths / derivation (at home)','deep',1],
@@ -184,19 +183,19 @@ function WKT(day){const r=(day===1||day===4)?'Reading: paper / spec':'Coding';re
  ['15:00','15:15','Tea break · short walk','brk'],['15:15','16:45','Implementation / debugging / experiments','semi',1],
  ['16:45','17:30','Shallow · email, lab in-charge duties, admin','o'],
  day===2?['17:30','18:00','Docs · WEDNESDAY HANDOUT MUST BE DONE · tomorrow\'s targets','docs',1]:['17:30','18:00','Docs · notebook, git commit, tomorrow\'s 3 targets','docs',1],
- ['18:00','18:15','Leave the lab','o'],...EVE(day===5)]}
+ ['18:00','18:15','Leave the lab','o'],...EVE()]}
 function WEDT0(){return [['06:45','','Wake · meeting day','wake',1],['06:45','07:45','Freshen up · breakfast','meal'],
  ['07:45','09:00','Final prep · re-derive the key equation · read your 3 questions','prep',1],['09:00','09:25','Walk to the lab','o'],
  ['09:30','10:30','Supervisor meeting 1','meet',1],['10:30','10:45','Write minutes now','docs',1],['10:45','11:55','Fix / prepare what meeting 1 raised','semi'],
  ['12:00','13:00','Supervisor meeting 2','meet',1],['13:00','14:00','Lunch break','meal'],
  ['14:00','14:45','Action list · next Wednesday\'s deliverable · 5 daily targets','plan',1],['14:45','16:20','Deep block · top action item','deep',1],
- ['16:20','17:30','Lab duties · admin','o'],['17:30','18:00','Docs · notebook, git commit','docs',1],['18:00','18:15','Leave the lab','o'],...EVE(false)]}
+ ['16:20','17:30','Lab duties · admin','o'],['17:30','18:00','Docs · notebook, git commit','docs',1],['18:00','18:15','Leave the lab','o'],...EVE()]}
 function SATT0(){return [['07:30','','Wake','wake',1],['07:30','08:30','Freshen up · breakfast','meal'],['08:30','10:30','Free morning','free'],
  ['10:30','12:00','Catch-up block 1 · first missed minimum (see Today)','deep',1],['12:00','13:30','Lunch break','meal'],
- ['13:30','15:00','Catch-up block 2 · second missed minimum, or Saturday\'s task','deep',1],['15:00','20:00','Free afternoon','free'],
- ['20:00','22:00','Gaming allowed 🎮 · stop at 22:00','game',1],['22:00','22:30','Wind-down · screens off at 22:30','wind',1],['23:00','','Lights out (23:30 latest)','sleep',1]]}
-function SUNT0(){return [['07:30','','Wake','wake',1],['07:30','18:00','Free · no research (optional 2 h gaming)','free'],['18:00','19:00','Weekly audit & planning · fill the scorecard','audit',1],
- ['19:00','22:30','Recreation · no gaming','free'],['23:00','','Lights out','sleep',1]]}
+ ['13:30','15:00','Catch-up block 2 · second missed minimum, or Saturday\'s task','deep',1],['15:00','19:45','Free afternoon','free'],['19:45','20:30','Dinner','meal'],
+ ['20:30','22:30','Gaming 🎮 · hard stop at 22:30','game',1],['22:30','23:00','STOP gaming · wind-down · screens off at 23:00','wind',1],['23:00','','Lights out','sleep',1]]}
+function SUNT0(){return [['07:30','','Wake','wake',1],['07:30','18:00','Free · no research','free'],['18:00','19:00','Weekly audit & planning · fill the scorecard','audit',1],
+ ['19:00','19:45','Free','free'],['19:45','20:30','Dinner','meal'],['20:30','22:30','Gaming 🎮 · hard stop at 22:30','game',1],['22:30','23:00','STOP gaming · wind-down · screens off at 23:00','wind',1],['23:00','','Lights out','sleep',1]]}
 const OVR={'2026-12-01':[['07:00','','Wake · early start, meeting tomorrow','wake',1],['07:00','08:00','Freshen up · breakfast','meal'],
  ['08:00','09:30','Block 1 · Eq (2)–(11) closed-book + Type I W1W2 for P = 4','deep',1],['09:30','09:45','Break · no phone','brk'],
  ['09:45','11:15','Block 2 · Type II symbols §14.3–14.5 + worked example P = 4, L = 2 (−18 dB case)','deep',1],['11:15','11:30','Break','brk'],
@@ -207,11 +206,12 @@ const OVR={'2026-12-01':[['07:00','','Wake · early start, meeting tomorrow','wa
  ['21:00','22:00','Recreation · NO gaming tonight','nogame',1],['22:00','22:30','Screens off','wind',1],['23:00','','Lights out · meeting at 09:30','sleep',1]]};
 const TCOL={deep:'#4f46e5',meet:'#e11d48',prep:'#f59e0b',docs:'#0ea5e9',plan:'#0ea5e9',ex:'#10b981',wake:'#64748b',sleep:'#334155',wind:'#94a3b8',game:'#22c55e',nogame:'#f43f5e',audit:'#8b5cf6',semi:'#818cf8'};
 const tplDefault=day=>day===3?WEDT0():day===6?SATT0():day===0?SUNT0():WKT(day);
-const tplFor=day=>(S&&S.tt&&S.tt[day])?S.tt[day]:tplDefault(day);
+const tplFor=day=>tplDefault(day);
 const shiftOf=d=>0;
 const W=a=>a.map(([s,e,l,t,n])=>({s:tm(s),e:e?tm(e):null,l,t,n:!!n}));
 function finalize(a){a=a.slice().sort((x,y)=>x.s-y.s);a.forEach((x,i)=>{const nx=a.slice(i+1).find(y=>y.s>x.s);x.E=x.e!=null?x.e:(nx?nx.s:x.s+30)});return a}
 function slotsFor(d){if(OVR[d])return finalize(W(OVR[d]));const day=dow(d),sh=shiftOf(d);let a=W(tplFor(day));
+ const gv=S&&S.gameOv&&S.gameOv[d];if(gv)a=a.map(x=>x.t==='game'?{...x,s:tm(gv.s),e:tm(gv.e),l:'Gaming 🎮 (moved today) · hard stop at '+gv.e}:x);
  if(sh){if(day===3)a=a.map(x=>x.t==='wake'||x.l.startsWith('Freshen')?{...x,s:tm('07:15')}:{...x});
   else a=a.map(x=>({...x,s:x.s+sh,e:x.e==null?null:x.e+sh}));
   const sl=a.find(x=>x.t==='sleep');if(sl)sl.s=sh===60?tm('00:30')+1440:tm('23:45')}
@@ -221,11 +221,11 @@ const deepTarget=d=>sum(slotsFor(d).filter(x=>x.t==='deep'),x=>x.E-x.s);
 
 /* =================== STATE =================== */
 const DEF={v:2,habits:HDEF,hlog:{},sessions:[],timer:{run:false,t0:0,acc:0,cat:CATS[0],topic:'',q:'',plan:95},
- targets:{},out:{},pmin:{},cut:{},tt:null,miss:{},why:{},wed:{},deliv:{},mdone:{},mnote:{},papers:{},rqs:[],cards:[],pend:null,rem:[],mrev:{},notif:{on:false,lead:5},
+ targets:{},out:{},pmin:{},cut:{},tt:null,gameOv:{},miss:{},why:{},wed:{},deliv:{},mdone:{},mnote:{},papers:{},rqs:[],cards:[],pend:null,rem:[],mrev:{},notif:{on:false,lead:5},
  acc:[{id:'b1',name:'Bank 1',type:'bank',open:0},{id:'cc',name:'Credit Card',type:'card',open:0,limit:0}],tx:[],debts:[],fixed:[],budget:0,inv:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function migrate(o){if(!o||typeof o!=='object')return clone(DEF);
- if(o.v===2){const n=Object.assign(clone(DEF),o);n.habits=(n.habits||[]).filter(h=>!/^Nap/.test(h.n));n.timer=Object.assign(clone(DEF.timer),o.timer||{});n.notif=Object.assign(clone(DEF.notif),o.notif||{});return n}
+ if(o.v===2){const n=Object.assign(clone(DEF),o);n.habits=(n.habits||[]).filter(h=>!/^Nap/.test(h.n)).map(h=>h.id==='k3'&&/^No gaming/.test(h.n)?{...h,n:'Stopped gaming at 22:30',days:ALL}:h);n.timer=Object.assign(clone(DEF.timer),o.timer||{});n.notif=Object.assign(clone(DEF.notif),o.notif||{});return n}
  const n=clone(DEF);// from Winter Arc v1: keep study sessions, money, memory cards
  n.sessions=(o.sessions||[]).map(s=>({id:s.id||uid(),date:s.date,mins:s.mins,cat:s.subj||'Other',topic:s.topic||'',q:s.q||'',at:s.at,active:s.active}));
  ['tx','debts','fixed','inv'].forEach(k=>{if(Array.isArray(o[k]))n[k]=o[k]});if(Array.isArray(o.acc)&&o.acc.length)n.acc=o.acc;n.budget=o.budget||0;
@@ -339,10 +339,31 @@ function remCard(d){const up=S.rem.filter(r=>!r.done&&r.date>=d&&r.date<=addD(d,
 function remAdd(){const text=v('rmx');if(!text)return alert('Write the reminder');S.rem.push({id:uid(),date:v('rmd')||td(),time:v('rmt')||'09:00',text,done:false});save();toast('Reminder set');render()}
 function remDone(id){const r=S.rem.find(x=>x.id===id);if(r)r.done=true;save();render()}
 function remDel(id){S.rem=S.rem.filter(x=>x.id!==id);save();render()}
-function ttCard(d){const sl=slotsFor(d),n=nowMin(),c=curSlot(sl,n);
- return `<div class="card"><details><summary>🕑 Full timetable · ${dayName(d)}</summary><div style="margin-top:8px">${sl.map(x=>`<div class="slot ${x===c?'cur':x.E<=n?'past':''}"><span class="tag" style="background:${TCOL[x.t]||'#e2e8f0'}"></span><span class="t">${ft(x.s)}${x.e!=null?'–'+ft(x.E):''}</span><span style="flex:1">${esc(x.l)}${x.n?' 🔔':''}</span></div>`).join('')}</div>
- <div class="mut" style="margin-top:8px">🔔 = you get a reminder ${S.notif.lead} min before.</div></details></div>`}
-function pToday(){const d=td();return nowCard(d)+alertsCards(d)+planCard(d)+`<div class="card"><h3>🎯 Today's 3 targets</h3>${tgtEditor(d,true)}</div>`+outCard(d)+habitCard(d)+remCard(d)+ttCard(d)}
+let TTALL=false,GEDIT=false;
+function ydayStatus(d){const y=addD(d,-1),g=GDAYS[y],need=[];
+ if(g&&dow(y)!==0&&!/^Optional/.test(g.m)&&!S.pmin[y])need.push('yesterday\'s minimum: '+g.m);
+ (S.targets[y]||[]).filter(t=>t.t&&!t.done).forEach(t=>need.push('target: '+t.t));
+ return{ok:!need.length,need}}
+function gameEditBtn(d){const st=ydayStatus(d);
+ return st.ok?`<button class="g sm" onclick="event.stopPropagation();GEDIT=!GEDIT;render()">✏️ Edit</button>`
+ :`<button class="g sm" onclick="event.stopPropagation();lockInfo('${d}')">🔒</button>`}
+function lockInfo(d){const st=ydayStatus(d);alert('Locked: the timetable is firm today.\n\nYou can move today\'s gaming slot only after finishing yesterday:\n\n• '+st.need.join('\n• '))}
+function gameEditor(d){const sl=slotsFor(d),g=sl.find(x=>x.t==='game');if(!g)return '';const dur=g.E-g.s,starts=[];for(let m=18*60;m<=22*60;m+=30)starts.push(m);
+ return `<div class="card" style="background:#f7f9fd;margin:8px 0 4px"><b>Move today's gaming</b><div class="mut" style="margin:4px 0 8px">Today only. Max 2 hours, must end by 23:00. Tomorrow goes back to 20:30–22:30.</div>
+ <div class="row"><select id="gs" style="margin:0">${starts.map(m=>`<option value="${ft(m)}" ${m===g.s?'selected':''}>Start ${ft(m)}</option>`).join('')}</select>
+ <select id="gd" style="margin:0">${[30,60,90,120].map(m=>`<option value="${m}" ${m===dur?'selected':''}>${fm(m)}</option>`).join('')}</select></div>
+ <div class="row" style="margin-top:8px"><button class="sm" onclick="saveGame('${d}')">Save</button><button class="g sm" onclick="GEDIT=false;render()">Cancel</button>${S.gameOv[d]?`<button class="g sm" onclick="delete S.gameOv['${d}'];GEDIT=false;save();render()">Back to 20:30–22:30</button>`:''}</div></div>`}
+function saveGame(d){if(!ydayStatus(d).ok)return alert('Locked: finish yesterday\'s milestones first.');const s0=tm($('gs').value),e0=s0+(+$('gd').value);
+ if(e0>23*60)return alert('Gaming must end by 23:00. Pick an earlier start or a shorter session.');
+ S.gameOv[d]={s:ft(s0),e:ft(e0)};GEDIT=false;save();toast('Today\'s gaming: '+ft(s0)+'–'+ft(e0));render()}
+function ttCard(d){const sl=slotsFor(d),n=nowMin(),c=curSlot(sl,n),rows=TTALL?sl:sl.filter(x=>x.E>n),hidden=sl.length-rows.length;
+ const row=x=>{const deep=x.t==='deep'||x.t==='prep'||x.t==='meet',isG=x.t==='game';
+  return `<div class="slot ${x===c?'cur':x.E<=n?'past':''}" style="align-items:center"><span class="tag" style="background:${TCOL[x.t]||'#e2e8f0'}"></span><span class="t">${ft(x.s)}${x.e!=null?'–'+ft(x.E):''}</span><span style="flex:1;${deep?'font-weight:700':''}">${esc(x.l)}</span>${isG?gameEditBtn(d):''}</div>`+(isG&&GEDIT&&ydayStatus(d).ok?gameEditor(d):'')};
+ return `<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">🕑 Timetable · ${dayName(d)}</h3><span class="pill">🔒 firm</span></div>
+ ${rows.map(row).join('')||'<div class="mut">Day done.</div>'}
+ ${hidden?`<button class="g sm" style="margin-top:8px" onclick="TTALL=!TTALL;render()">${TTALL?'Hide earlier blocks':'Show earlier blocks ('+hidden+')'}</button>`:TTALL?`<button class="g sm" style="margin-top:8px" onclick="TTALL=false;render()">Hide earlier blocks</button>`:''}
+ <div class="mut" style="margin-top:8px">Bold = deep work or meetings. Only today's gaming slot can move, and only after yesterday's minimum and targets are done.</div></div>`}
+function pToday(){const d=td();return nowCard(d)+alertsCards(d)+planCard(d)+`<div class="card"><h3>🎯 Today's 3 targets</h3>${tgtEditor(d,true)}</div>`+ttCard(d)+outCard(d)+habitCard(d)+remCard(d)}
 
 /* =================== REVIEW CARDS (spaced, from closed-laptop recall) =================== */
 const IV=[1,3,7,14,30,60];
@@ -432,7 +453,7 @@ function scoreOf(wk){const days=weekDays(wk),past=days.filter(d=>d<=td()),deep=s
  const o=k=>sum(days,d=>outOn(d,k)),wed=addD(wk,2),wchk=(S.wed[wed]||[]).filter(Boolean).length,deliv=S.deliv[wk]??null;
  const K=[['Deep-work hours',deep.toFixed(1)+' h','≥ '+thr+' h',deep>=thr],['Derivations',o('d'),'≥ 1',o('d')>=1],['Sections understood',o('s'),'≥ 1',o('s')>=1],['Figures / simulations',o('f'),'≥ 1',o('f')>=1],['Own code written',o('c'),'≥ 1',o('c')>=1],['Bugs fixed (tracked)',o('b'),'tracked',true],['Research questions',o('q'),'≥ 1',o('q')>=1],['Wednesday deliverable shown',deliv===null?(wchk+'/10 checklist'):deliv?'yes':'no','yes (must)',!!deliv]];
  const pc=K.filter(x=>x[3]).length,pass=!!deliv&&pc>=6;
- const lights=past.filter(d=>doneH(d).includes('k2')).length,wn=past.filter(d=>[1,2,3,4].includes(dow(d))),game=wn.filter(d=>!doneH(d).includes('k3')).length;
+ const lights=past.filter(d=>doneH(d).includes('k2')).length,wn=past.filter(d=>d<td()),game=wn.filter(d=>!doneH(d).includes('k3')).length;
  return{K,pc,pass,lights,game,done:addD(wk,6)<td(),deep,thr}}
 /* =================== PROGRESS CHARTS =================== */
 function barSVG(cols,o){o=o||{};const H=o.h||150,bw=22,gap=8,W=cols.length*(bw+gap)+gap,top=18,bot=20;
@@ -482,7 +503,7 @@ function pWeek(){const d=td(),w=nextWed(d),c=S.wed[w]||(S.wed[w]=[]),wk=mondayOf
  ${sc.K.map(([n,val,th,ok])=>`<div class="li"><span>${n}<div class="mut">${th}</div></span><span><b>${val}</b> <span class="${ok?'pass':'fail'}">${ok?'✓':'✗'}</span></span></div>`).join('')}
  <div class="row" style="margin-top:8px"><span class="mut" style="flex:1">Did you show a tangible deliverable on Wednesday?</span><button class="sm ${S.deliv[wk]===true?'okb':'g'}" onclick="S.deliv['${wk}']=true;save();render()">Yes</button><button class="sm ${S.deliv[wk]===false?'r':'g'}" onclick="S.deliv['${wk}']=false;save();render()">No</button></div>
  <div class="li" style="margin-top:6px"><span>Lights out on time<div class="mut">≥ 5 nights (mandatory)</div></span><span><b>${sc.lights}</b> <span class="${sc.lights>=5||!sc.done?'pass':'fail'}">${sc.lights>=5?'✓':sc.done?'✗':'…'}</span></span></div>
- <div class="li"><span>Weeknight gaming (Mon–Thu)<div class="mut">0 (mandatory)</div></span><span><b>${sc.game}</b> <span class="${sc.game===0?'pass':'fail'}">${sc.game===0?'✓':'✗'}</span></span></div>
+ <div class="li"><span>Nights gaming ran past 22:30<div class="mut">0 (mandatory)</div></span><span><b>${sc.game}</b> <span class="${sc.game===0?'pass':'fail'}">${sc.game===0?'✓':'✗'}</span></span></div>
  <div class="mut" style="margin-top:6px">Outputs come from the "Log output" buttons on Today. Lifestyle rows come from your habit ticks.</div></div>
  <div class="card"><h3>Last 8 weeks</h3><div class="row wrap">${hist.map(({x,s})=>`<span class="pill ${s.pass?'lo':'hi'}" title="${x}">${shortDate(x)} ${s.pass?'✓':'✗'}</span>`).join('')}</div>${adv?`<div class="kv" style="margin-top:10px">${adv}</div>`:''}</div>
  <div class="card ${firstSun?'warn':''}"><details ${firstSun?'open':''}><summary>🗓 Monthly review · ${D(mk+'-01').toLocaleDateString('en-IN',{month:'long'})} ${firstSun?'(do it today, 90 min)':''}</summary><div style="margin-top:8px">
@@ -662,7 +683,9 @@ function planJSON(){const out={lead:+S.notif.lead||0,events:[],blocks:[]},base=t
    if(dow(d)===2&&(S.wed[nextWed(d)]||[]).filter(Boolean).length<WEDCHK.length)out.events.push({at:ep(d,15*60),title:'Wednesday handout due at 17:30',body:'Checklist '+(S.wed[nextWed(d)]||[]).filter(Boolean).length+'/'+WEDCHK.length+' done.'})}
   const sleep=sl.find(z=>z.t==='sleep');
   sl.filter(x=>x.t==='deep'||x.t==='prep').forEach(x=>out.blocks.push({s:ep(d,x.s),e:ep(d,x.E),k:'focus',l:x.l}));
-  sl.filter(x=>x.t==='nogame').forEach(x=>out.blocks.push({s:ep(d,x.s),e:ep(d,sleep?sleep.s:x.E),k:'games',l:'No gaming tonight'}));
+  const wk=sl.find(z=>z.t==='wake'),gm=sl.find(z=>z.t==='game'),wd=sl.find(z=>z.t==='wind'),nightS=wd?wd.E:sleep?sleep.s:null,gl='Games only '+(gm?ft(gm.s)+'–'+ft(gm.E):'in your evening slot');
+  if(wk&&gm){out.blocks.push({s:ep(d,wk.s),e:ep(d,gm.s),k:'games',l:gl});if(nightS!=null)out.blocks.push({s:ep(d,gm.E),e:ep(d,nightS),k:'games',l:'Gaming time is over'})}
+  else if(wk&&nightS!=null)out.blocks.push({s:ep(d,wk.s),e:ep(d,nightS),k:'games',l:'No gaming today'});
   const wind=sl.find(z=>z.t==='wind'),nw=slotsFor(addD(d,1)).find(z=>z.t==='wake');
   if(wind&&nw)out.blocks.push({s:ep(d,wind.E),e:ep(addD(d,1),nw.s),k:'night',l:'Screens off · time to sleep'})}
  out.events=out.events.filter(e=>e.at>now).sort((a,b)=>a.at-b.at).slice(0,240);
@@ -681,23 +704,6 @@ function nativeCard(){let st={};try{st=JSON.parse(Android.status())}catch(e){}
  <div class="mut" style="margin-top:6px">${S.notif.on?(st.alarms||0)+' reminders scheduled as phone alarms for the next 14 days. They fire even when the app is closed.':'Reminders are off. Turn them on below.'}</div>
  <button class="full" style="margin-top:10px" onclick="Android.openBlocker()">🛡 Blocker: choose apps & times</button></div>`}
 
-/* =================== TIMETABLE EDITOR =================== */
-const TTYPES=[['deep','Deep work (blocker on)'],['prep','Prep (blocker on)'],['meet','Meeting'],['semi','Semi-deep work'],['docs','Docs / notebook'],['plan','Planning'],['ex','Exercise'],['meal','Meal / lunch'],['brk','Break'],['rest','Rest'],['free','Free'],['game','Gaming allowed'],['nogame','No gaming (blocks games)'],['wind','Wind-down (night block starts at its end)'],['wake','Wake'],['sleep','Lights out'],['o','Other']];
-const DN7=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let TTD=null;
-function ttEdit(day){S.tt=S.tt||{};if(!S.tt[day])S.tt[day]=clone(tplDefault(day));return S.tt[day]}
-function ttSet(day,i,k,val){const a=ttEdit(day);if(k===4)a[i][4]=val?1:0;else a[i][k]=val;if(k===0)a.sort((x,y)=>tm(x[0])-tm(y[0]));save();pushPlan();render()}
-function ttAdd(day){ttEdit(day).push(['12:00','12:30','New slot','o',1]);ttEdit(day).sort((x,y)=>tm(x[0])-tm(y[0]));save();render()}
-function ttDel(day,i){ttEdit(day).splice(i,1);save();pushPlan();render()}
-function ttReset(day){if(!confirm('Reset '+DN7[day]+' to the default timetable?'))return;if(S.tt)delete S.tt[day];save();pushPlan();render()}
-function ttCopy(day){if(!confirm('Copy '+DN7[day]+'\'s timetable to Mon, Tue, Thu and Fri?'))return;const src=clone(tplFor(day));S.tt=S.tt||{};[1,2,4,5].forEach(x=>{if(x!==day)S.tt[x]=clone(src)});save();pushPlan();toast('Copied');render()}
-function ttCard(){const day=TTD??dow(td()),a=tplFor(day),custom=!!(S.tt&&S.tt[day]);
- return `<div class="card"><details ${TTD!==null?'open':''}><summary>🕑 Edit timetable</summary><div style="margin-top:10px">
- <div>${DN7.map((n,i)=>`<button class="chip ${i===day?'on':''}" onclick="TTD=${i};render()">${n}</button>`).join('')}</div>
- <div class="mut" style="margin-bottom:8px">${DN7[day]} · ${custom?'your custom version':'default'}. Changes apply to every ${DN7[day]}. "Deep work" and "Prep" switch the blocker on; "No gaming" blocks games; the night block starts when "Wind-down" ends.</div>
- ${a.map((x,i)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><input type="time" value="${x[0]}" style="margin:0" onchange="ttSet(${day},${i},0,this.value)"><input type="time" value="${x[1]||''}" style="margin:0" onchange="ttSet(${day},${i},1,this.value)"><button class="${x[4]?'':'g'} sm" title="Reminder" onclick="ttSet(${day},${i},4,${x[4]?0:1})">🔔</button><button class="x" onclick="ttDel(${day},${i})">✕</button></div>
- <div class="row" style="margin-top:6px"><input value="${esc(x[2])}" style="margin:0;flex:2" onchange="ttSet(${day},${i},2,this.value)"><select style="margin:0;flex:1" onchange="ttSet(${day},${i},3,this.value)">${TTYPES.map(([k,n])=>`<option value="${k}" ${x[3]===k?'selected':''}>${n}</option>`).join('')}</select></div></div>`).join('')}
- <div class="row wrap" style="margin-top:10px"><button class="sm" onclick="ttAdd(${day})">+ Add slot</button>${day>=1&&day<=5?`<button class="g sm" onclick="ttCopy(${day})">Copy to Mon–Fri (not Wed)</button>`:''}${custom?`<button class="g sm" onclick="ttReset(${day})">Reset to default</button>`:''}</div>
- <div class="mut" style="margin-top:8px">Leave the end time empty for a single moment (wake, lights out). After changing it, re-export the calendar file if you use it.</div></div></details></div>`}
 
 /* =================== SETTINGS =================== */
 function pSet(){const perm=NATIVE?'phone app':'Notification' in window?Notification.permission:'unsupported';
@@ -707,7 +713,7 @@ function pSet(){const perm=NATIVE?'phone app':'Notification' in window?Notificat
  <div class="mut" style="margin-top:8px">${NATIVE?'Phone app: reminders are real alarms and arrive even when the app is closed.':'The app can only ping you while it is open or in a recent tab.'} For reminders that always arrive, also export your timetable to your phone's calendar below.</div></div>
  <div class="card"><h3>📆 Export timetable to calendar (.ics)</h3><div class="mut" style="margin-bottom:8px">Adds your weekly timetable reminders, all deadlines (7 days, 1 day and on the day), bills and one-off reminders to Google Calendar or any phone calendar. Your phone then alerts you even when this app is closed.</div>
  <div class="mut">Start from (14 Dec = after the sleep reset)</div><input id="icsd" type="date" value="${td()>'2026-12-14'?td():'2026-12-14'}"><button class="full" onclick="exportICS()">⬇ Download calendar file</button></div>
- ${ttCard()}<div class="card"><h3>✅ Habits</h3>${S.habits.map(h=>`<div class="li"><div>${esc(h.n)}<div class="mut">${(h.days||ALL).length===7?'Every day':(h.days||ALL).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x]).join(', ')}</div></div><button class="x" onclick="delH('${h.id}')">✕</button></div>`).join('')}
+ <div class="card"><h3>✅ Habits</h3>${S.habits.map(h=>`<div class="li"><div>${esc(h.n)}<div class="mut">${(h.days||ALL).length===7?'Every day':(h.days||ALL).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x]).join(', ')}</div></div><button class="x" onclick="delH('${h.id}')">✕</button></div>`).join('')}
  <div class="row" style="margin-top:8px"><input id="nh" placeholder="New habit" style="margin:0"><select id="nhd" style="margin:0;width:120px"><option value="all">Every day</option><option value="wk">Mon–Fri</option><option value="mt">Mon–Thu</option></select><button onclick="addH()">+</button></div></div>
  <div class="card"><h3>☁ Cloud sync (phone ↔ laptop)</h3>${SY.url?`<div class="row between"><span>Connected to Google Drive</span><span class="mut">${syncState}</span></div><div class="row" style="margin-top:10px"><button style="flex:1" onclick="pull()">🔄 Sync now</button><button class="g" style="flex:1" onclick="disc()">Disconnect</button></div>`
  :`<div class="mut" style="margin-bottom:8px">Same Google Apps Script URL and PIN as before.</div><input id="surl" placeholder="https://script.google.com/macros/s/.../exec"><input id="spin" type="password" placeholder="PIN"><button class="full" onclick="connect()">Connect</button>`}</div>
