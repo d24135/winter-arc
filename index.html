@@ -57,6 +57,9 @@ nav{position:fixed;bottom:10px;left:10px;right:10px;max-width:620px;margin:0 aut
 nav button{flex:1;background:none;color:var(--mut);border-radius:16px;padding:7px 0;font-size:11px;box-shadow:none}
 nav button.on{background:var(--grad);color:#fff;box-shadow:var(--glow)}nav b{display:block;font-size:19px;margin-bottom:1px}
 #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#1b2140;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:30;max-width:92vw;text-align:center;font-size:14px}
+#pop{position:fixed;inset:0;background:rgba(27,33,64,.6);z-index:25;display:flex;align-items:center;justify-content:center;padding:18px}
+.popbox{background:#fff;border-radius:22px;padding:22px 18px 18px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:popin .25s ease}
+@keyframes popin{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 #rc{position:fixed;inset:0;background:rgba(27,33,64,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .rcbox{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 26px}
 .rcbox h3{font-size:18px;font-weight:900;margin-bottom:6px}
@@ -253,18 +256,30 @@ function disc(){if(confirm('Stop syncing on this device?')){SY={};localStorage.r
 const fired=()=>{const f=JSON.parse(localStorage.getItem(FK)||'{}');return f.d===td()?f:{d:td(),k:{}}};
 const saveFired=f=>localStorage.setItem(FK,JSON.stringify(f));
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.35)}catch(e){}}
-async function notify(title,body){if(NATIVE){toast(title+' · '+body);try{Android.notifyNow(title,body)}catch(e){}return}toast(title+' · '+body);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();
+/* Reminder popup: stays on screen until you respond. */
+const POPQ=[];
+function popReminder(title,body,o){o=o||{};POPQ.push({title,body,o});if(!$('pop'))showPop()}
+function showPop(){const it=POPQ[0];if(!it)return;const el=document.createElement('div');el.id='pop';
+ el.innerHTML=`<div class="popbox"><div style="font-size:44px">🔔</div><div class="mut" style="margin-top:4px">${esc(it.title)}</div><div style="font-size:20px;font-weight:800;margin:8px 0 16px;line-height:1.3">${esc(it.body)}</div>
+ ${it.o.deep&&!S.timer.run?`<button class="full" onclick="popClose();startBlock(${it.o.at})">▶ Start this block now</button>`:''}
+ ${it.o.timer?`<button class="r full" onclick="popClose();go('focus');stopT()">■ Stop timer & recall</button>`:''}
+ <div class="row" style="margin-top:8px"><button class="g" style="flex:1" onclick="popSnooze()">Snooze 5 min</button><button class="${it.o.deep||it.o.timer?'g':''}" style="flex:1" onclick="popClose()">Got it</button></div>
+ ${POPQ.length>1?`<div class="mut" style="margin-top:8px">${POPQ.length-1} more reminder${POPQ.length>2?'s':''} waiting</div>`:''}</div>`;
+ document.body.appendChild(el)}
+function popClose(){POPQ.shift();$('pop')?.remove();if(POPQ.length)showPop()}
+function popSnooze(){const it=POPQ[0],t=Math.min(nowMin()+5,1439);S.rem.push({id:uid(),date:td(),time:ft(t),text:it.body,done:false});save();toast('Snoozed to '+ft(t));popClose();render()}
+async function notify(title,body,o){o=o||{};popReminder(title,body,o);if(NATIVE){if(o.manual){try{Android.notifyNow(title,body)}catch(e){}}return}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();
  if(!('Notification' in window)||Notification.permission!=='granted')return;
- try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,tag:title+body});return}new Notification(title,{body})}catch(e){}}
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,tag:title+body,requireInteraction:true});return}new Notification(title,{body,requireInteraction:true})}catch(e){}}
 async function enableNotif(){if(NATIVE){S.notif.on=true;save();try{Android.requestNotif()}catch(e){}render();return}if(!('Notification' in window)){S.notif.on=true;save();render();return alert('This browser has no system notifications. In-app alerts (sound + vibration) are on, but only while the app is open. Use "Export to calendar" for reliable phone reminders.')}
  const p=await Notification.requestPermission();S.notif.on=true;save();render();
  if(p==='granted')notify('Reminders on','You\'ll get a ping '+S.notif.lead+' min before each block.');else alert('Notifications are blocked in browser settings. In-app alerts still work while the app is open. Export to calendar for reliable reminders.')}
-function tick(){if(NATIVE)return;const d=td(),n=nowMin(),F=fired(),lead=+S.notif.lead||0;
- const chk=(key,at,title,body)=>{if(F.k[key])return;if(n>=at&&n<at+3){F.k[key]=1;saveFired(F);notify(title,body)}};
+function tick(){const d=td(),n=nowMin(),F=fired(),lead=+S.notif.lead||0;
+ const chk=(key,at,title,body,o)=>{if(F.k[key])return;if(n>=at&&n<at+3){F.k[key]=1;saveFired(F);notify(title,body,o)}};
  // block length reached: always alert (even with reminders off)
- if(S.timer.run&&el()>=S.timer.plan*60000){const key='blk'+S.timer.t0;if(!F.k[key]){F.k[key]=1;saveFired(F);notify('Block time done ('+fm(S.timer.plan)+')','Stop the timer and do the closed-laptop recall.')}}
+ if(S.timer.run&&el()>=S.timer.plan*60000){const key='blk'+S.timer.t0;if(!F.k[key]){F.k[key]=1;saveFired(F);notify('Block time done ('+fm(S.timer.plan)+')','Stop the timer and do the closed-laptop recall.',{timer:1})}}
  if(!S.notif.on)return;
- slotsFor(d).filter(x=>x.n&&x.s<1440).forEach(x=>chk(d+x.s+x.l,x.s-lead,(lead?'In '+lead+' min · ':'')+ft(x.s),x.l));
+ slotsFor(d).filter(x=>x.n&&x.s<1440).forEach(x=>chk(d+x.s+x.l,x.s-lead,(lead?'In '+lead+' min · ':'')+ft(x.s),x.l,{deep:x.t==='deep'||x.t==='prep',at:x.s}));
  slotsFor(addD(d,-1)).filter(x=>x.n&&x.s>=1440).forEach(x=>chk('y'+x.s+x.l,x.s-1440-lead,(lead?'In '+lead+' min · ':'')+ft(x.s),x.l));
  S.rem.filter(r=>r.date===d&&!r.done).forEach(r=>chk('r'+r.id,tm(r.time),'Reminder · '+r.time,r.text));
  GATES.forEach(([g,l])=>{const dl=between(d,g);if(dl===7||dl===1||dl===0)chk('g'+g+dl,9*60,dl?`${dl} day${dl>1?'s':''} to deadline`:'Deadline TODAY',l)});
@@ -380,6 +395,7 @@ const el=()=>S.timer.acc+(S.timer.run?Date.now()-S.timer.t0:0);
 const hms=ms=>{const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(pad).join(':')};
 async function lock(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 function catFor(l){return /Maths|Eq \(|derivation/i.test(l)?CATS[0]:/Reading|paper|spec|Literature/i.test(l)?CATS[1]:/OAI/i.test(l)&&!/Coding/i.test(l)?CATS[3]:/Coding|simulation|MATLAB/i.test(l)?CATS[2]:/handout|notebook|Docs|Writing|Attribution/i.test(l)?CATS[4]:CATS[5]}
+function startBlock(st){const d=td(),n=nowMin(),c=slotsFor(d).find(x=>x.s===st);if(!c)return startFromSlot();S.timer.cat=catFor(c.l);S.timer.plan=Math.max(15,Math.min(120,c.E-Math.max(n,c.s)));const g=GDAYS[d];if(!S.timer.topic&&g)S.timer.topic=g.t;P='focus';startT()}
 function startFromSlot(){const d=td(),n=nowMin(),c=curSlot(slotsFor(d),n);if(c){S.timer.cat=catFor(c.l);S.timer.plan=Math.max(15,Math.min(120,c.E-n));const g=GDAYS[d];if(!S.timer.topic&&g)S.timer.topic=g.t}P='focus';startT()}
 function startT(){if(S.timer.run)return;S.timer.topic=$('topic')?v('topic'):S.timer.topic;S.timer.run=true;S.timer.t0=Date.now();save();nativeTimer();lock();render();scrollTo(0,0)}
 function pauseT(){if(!S.timer.run)return;S.timer.acc=el();S.timer.run=false;save();nativeTimer();wl?.release?.();render()}
@@ -709,7 +725,7 @@ function nativeCard(){let st={};try{st=JSON.parse(Android.status())}catch(e){}
 function pSet(){const perm=NATIVE?'phone app':'Notification' in window?Notification.permission:'unsupported';
  return `${NATIVE?nativeCard():''}<div class="card"><h3>🔔 Reminders</h3><div class="row between"><span>${S.notif.on?'On':'Off'} <span class="mut">· browser permission: ${perm}</span></span>${S.notif.on?`<button class="g sm" onclick="S.notif.on=false;save();render()">Turn off</button>`:`<button class="sm" onclick="enableNotif()">Turn on</button>`}</div>
  <div class="mut" style="margin:10px 0 6px">Remind me before each block:</div>${[0,5,10].map(x=>`<button class="chip ${+S.notif.lead===x?'on':''}" onclick="S.notif.lead=${x};save();render()">${x?x+' min before':'at start'}</button>`).join('')}
- <button class="g full" onclick="notify('Test reminder','This is how a block reminder looks.')">Send a test</button>
+ <button class="g full" onclick="notify('Test reminder','This is how a block reminder looks.',{manual:1})">Send a test</button>
  <div class="mut" style="margin-top:8px">${NATIVE?'Phone app: reminders are real alarms and arrive even when the app is closed.':'The app can only ping you while it is open or in a recent tab.'} For reminders that always arrive, also export your timetable to your phone's calendar below.</div></div>
  <div class="card"><h3>📆 Export timetable to calendar (.ics)</h3><div class="mut" style="margin-bottom:8px">Adds your weekly timetable reminders, all deadlines (7 days, 1 day and on the day), bills and one-off reminders to Google Calendar or any phone calendar. Your phone then alerts you even when this app is closed.</div>
  <div class="mut">Start from (14 Dec = after the sleep reset)</div><input id="icsd" type="date" value="${td()>'2026-12-14'?td():'2026-12-14'}"><button class="full" onclick="exportICS()">⬇ Download calendar file</button></div>
